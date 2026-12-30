@@ -1,0 +1,1 @@
+elapsed_s,drone_id,world_east_m,world_north_m,world_up_m,world_vx_m_s,world_vy_m_s,world_vz_m_s,px4_local_x_n_m,px4_local_y_e_m,px4_local_z_d_m,action,give_way_drone,predicted_min_distance_m

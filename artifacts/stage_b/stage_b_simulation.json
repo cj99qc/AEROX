@@ -1,0 +1,394 @@
+{
+  "chargenet": {
+    "double_booking": false,
+    "passed": 5,
+    "scenarios": [
+      {
+        "case": "normal_pad_booking_held_to_active",
+        "observed": {
+          "active_state": "ACTIVE",
+          "requested_pad": "PAD_A"
+        },
+        "passed": true
+      },
+      {
+        "case": "simultaneous_double_booking_gets_distinct_pads",
+        "observed": {
+          "allocated_pads": [
+            "PAD_A",
+            "PAD_B"
+          ],
+          "unique_pad_count": 2
+        },
+        "passed": true
+      },
+      {
+        "case": "all_pads_occupied_wait1_low_soc_priority",
+        "observed": {
+          "low_soc_drone_resource_after_departure": "PAD_A",
+          "next_waiter": "aerox_5",
+          "queue_order_before_departure": [
+            "aerox_6",
+            "aerox_5"
+          ]
+        },
+        "passed": true
+      },
+      {
+        "case": "pad_fault_blocks_and_safely_reassigns_queue",
+        "observed": {
+          "clear_requires_physical_confirmation": true,
+          "faulted_pad_state_before_clear": "FAULT",
+          "faulted_request_resource_after_clear": "PAD_B",
+          "low_soc_reassigned_resource": "PAD_A"
+        },
+        "passed": true
+      },
+      {
+        "case": "stale_held_server_watchdog_reassigns",
+        "observed": {
+          "expired_drone_ids": [
+            "aerox_10"
+          ],
+          "server_tick": 5,
+          "waiting_drone_resource": "PAD_B"
+        },
+        "passed": true
+      }
+    ],
+    "stations": [
+      "PAD_A",
+      "PAD_B",
+      "WAIT_1"
+    ],
+    "total": 5
+  },
+  "dispatch": {
+    "eligible": [
+      "drone_ready"
+    ],
+    "explanation": "selected eligible drone by energy, ETA, optional supplied cost, then drone ID",
+    "grounded_excluded": true,
+    "maintenance_assessment": "READY",
+    "rejected": {
+      "drone_faulty": "blocking fault",
+      "drone_grounded": "maintenance not READY"
+    },
+    "selected": "drone_ready"
+  },
+  "fleet": {
+    "concurrent_drones": 2,
+    "intruder_give_way": {
+      "action": "YIELD_HOLD",
+      "clear": true,
+      "minimum_intruder_distance_m": 0.0,
+      "velocity_command_enu_m_s": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "isolated_namespace_claim": false,
+    "minimum_separation_m": 8.0,
+    "required_separation_m": 5.0,
+    "separation_clear": true,
+    "three_drone_stale_gps": {
+      "action": "CONSERVATIVE_HOLD",
+      "conservative_hold": true,
+      "drone_id": "aerox_2",
+      "track_age_s": 2.0,
+      "velocity_command_enu_m_s": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "tracks": {
+      "drone_a": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          5.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0
+        ],
+        [
+          7.0,
+          0.0
+        ],
+        [
+          8.0,
+          0.0
+        ],
+        [
+          9.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ]
+      ],
+      "drone_b": [
+        [
+          0.0,
+          8.0
+        ],
+        [
+          1.0,
+          8.0
+        ],
+        [
+          2.0,
+          8.0
+        ],
+        [
+          3.0,
+          8.0
+        ],
+        [
+          4.0,
+          8.0
+        ],
+        [
+          5.0,
+          8.0
+        ],
+        [
+          6.0,
+          8.0
+        ],
+        [
+          7.0,
+          8.0
+        ],
+        [
+          8.0,
+          8.0
+        ],
+        [
+          9.0,
+          8.0
+        ],
+        [
+          10.0,
+          8.0
+        ]
+      ]
+    }
+  },
+  "gate_status": "IN_PROGRESS",
+  "hub_local_capacity_twin": {
+    "cancelled": 0,
+    "charging_utilization": 0.9457228324128573,
+    "dispatch_wait_population": "non-cancelled requests evaluated for dispatch, including deadline misses",
+    "dispatch_wait_sample_count": 40,
+    "fleet_utilization": 0.23643070810321432,
+    "horizon_s": 824.7659602443534,
+    "hub_assignments": {
+      "north": 22,
+      "south": 18
+    },
+    "mean_dispatch_wait_s": 394.1040916553976,
+    "mean_round_trip_distance_m": 100.0,
+    "mean_weather_speed_mps": 0.0,
+    "missed_deadline": 14,
+    "requests": 40,
+    "seed": 42,
+    "served": 26,
+    "service_rate": 0.65
+  },
+  "label": "SIMULATION RESULTS",
+  "limitations": [
+    "scenario-level CPU model only; no concurrent ROS processes",
+    "no PX4/Isaac flight or runtime isolation proof",
+    "return-item chain checks event ordering, not flight dynamics",
+    "no evidence of authorization to dispatch a physical aircraft"
+  ],
+  "return_item": {
+    "complete": true,
+    "events": [
+      "outbound_loaded",
+      "customer_handover_disarmed",
+      "parcel_removed",
+      "compartment_relocked",
+      "return_item_loaded",
+      "return_route_started",
+      "return_item_delivered",
+      "return_compartment_relocked",
+      "aircraft_disarmed"
+    ],
+    "flight_dynamics_simulated": false,
+    "rejected_events": []
+  },
+  "route_safety": {
+    "clear_route_cost_cells": 20.0,
+    "direct_route_intersects": true,
+    "dynamic_replan_count": 2,
+    "gust_action": "GROUND",
+    "gust_m_s": 14.0,
+    "nfz_circle": {
+      "centre_m": [
+        0.0,
+        0.0
+      ],
+      "radius_m": 3.0
+    },
+    "reroute_clear": true,
+    "reroute_m": [
+      [
+        -10.0,
+        0.0
+      ],
+      [
+        -9.0,
+        0.0
+      ],
+      [
+        -8.0,
+        0.0
+      ],
+      [
+        -7.0,
+        0.0
+      ],
+      [
+        -6.0,
+        0.0
+      ],
+      [
+        -5.0,
+        0.0
+      ],
+      [
+        -4.0,
+        0.0
+      ],
+      [
+        -4.0,
+        -1.0
+      ],
+      [
+        -4.0,
+        -2.0
+      ],
+      [
+        -3.0,
+        -2.0
+      ],
+      [
+        -3.0,
+        -3.0
+      ],
+      [
+        -2.0,
+        -3.0
+      ],
+      [
+        -2.0,
+        -4.0
+      ],
+      [
+        -1.0,
+        -4.0
+      ],
+      [
+        0.0,
+        -4.0
+      ],
+      [
+        1.0,
+        -4.0
+      ],
+      [
+        2.0,
+        -4.0
+      ],
+      [
+        3.0,
+        -4.0
+      ],
+      [
+        4.0,
+        -4.0
+      ],
+      [
+        5.0,
+        -4.0
+      ],
+      [
+        6.0,
+        -4.0
+      ],
+      [
+        7.0,
+        -4.0
+      ],
+      [
+        8.0,
+        -4.0
+      ],
+      [
+        9.0,
+        -4.0
+      ],
+      [
+        10.0,
+        -4.0
+      ],
+      [
+        10.0,
+        -3.0
+      ],
+      [
+        10.0,
+        -2.0
+      ],
+      [
+        10.0,
+        -1.0
+      ],
+      [
+        10.0,
+        0.0
+      ]
+    ],
+    "rerouted_expanded_nodes": 152,
+    "rerouted_path_cost_cells": 28.0,
+    "wind_limit_m_s": 12.0,
+    "zero_nfz_entries": true
+  },
+  "scope": "Stage B software scenario outputs only; no runtime gate claim",
+  "software_scenario_checks": {
+    "B1_isolated_concurrent_drones": false,
+    "B2_intruder_give_way": true,
+    "B3_chargenet_conflicts": true,
+    "B4_dispatch_reasons": true,
+    "B5_return_item_chain": true,
+    "B6_nfz_and_gust": true,
+    "B7_grounded_drone_skipped": true
+  },
+  "software_scenario_checks_passed": 6,
+  "software_scenario_checks_total": 7
+}

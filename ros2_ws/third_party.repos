@@ -1,0 +1,6 @@
+repositories:
+  px4_msgs:
+    type: git
+    url: https://github.com/PX4/px4_msgs.git
+    # Upstream v1.16.0, v1.16.1 and v1.16.2 tags share these message definitions.
+    version: 392e831c1f659429ca83902e66820d7094591410

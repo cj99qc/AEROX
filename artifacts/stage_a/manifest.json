@@ -1,0 +1,11 @@
+{
+  "created_utc": "2026-12-29T19:29:39.951275+00:00",
+  "files": {
+    "stage_a_simulation.json": {
+      "bytes": 258181,
+      "sha256": "6dfacdf060cfccd39fba6a933414e5db0fad5d20539c21053191c5f3a04d0784"
+    }
+  },
+  "label": "SIMULATION RESULTS",
+  "seed": 42
+}

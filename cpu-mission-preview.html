@@ -1,0 +1,83 @@
+<div id="aeroxCpuMission" class="card">
+  <div class="viz-row">
+    <div>
+      <div class="text-small text-muted">SIMULATION RESULTS · CPU PLANT</div>
+      <strong>Loaded delivery mission</strong>
+      <div class="text-small text-muted">0.35 kg payload · steady crosswind 2 m/s east, 1 m/s north</div>
+    </div>
+    <div class="viz-badge" id="missionPhase">Outbound</div>
+  </div>
+  <svg id="missionSvg" viewBox="0 0 720 300" role="img" aria-label="Animated top-down route and altitude profile for the CPU simulated delivery mission">
+    <text x="28" y="28" class="label">TOP-DOWN ROUTE · ENU</text>
+    <line x1="70" y1="112" x2="650" y2="112" class="route-guide" />
+    <path id="outPath" class="route-out" d="M 90 112 L 630 112" />
+    <path id="returnPath" class="route-return" d="M 630 112 L 90 112" />
+    <circle cx="90" cy="112" r="9" class="hub" />
+    <rect x="621" y="103" width="18" height="18" rx="3" class="customer" />
+    <text x="70" y="145" class="label">HUB</text>
+    <text x="600" y="145" class="label">CUSTOMER</text>
+    <circle id="aircraft" cx="90" cy="112" r="7" class="aircraft" />
+    <text x="28" y="190" class="label">ALTITUDE ABOVE LOCAL GROUND</text>
+    <line x1="70" y1="267" x2="650" y2="267" class="axis" />
+    <line x1="70" y1="205" x2="70" y2="267" class="axis" />
+    <path id="altPath" class="alt-line" d="" />
+    <circle id="altDot" cx="70" cy="267" r="5" class="aircraft" />
+    <text x="34" y="214" class="label">1 m</text>
+    <text x="34" y="271" class="label">0</text>
+    <text x="70" y="287" class="label">0 s</text>
+    <text x="625" y="287" class="label">45 s</text>
+  </svg>
+  <div class="viz-controls">
+    <button id="playBtn" class="btn btn-primary" type="button" aria-label="Play mission">Play</button>
+    <label class="form-label" for="missionRange">Mission time <output id="timeReadout">0.0 s</output></label>
+    <input id="missionRange" class="form-range" type="range" min="0" max="51" value="0" aria-label="Mission playback position" />
+  </div>
+  <div id="missionReadout" class="text-small" aria-live="polite">Ready · outbound from hub</div>
+</div>
+<style>
+  #aeroxCpuMission { color: var(--card-foreground); }
+  #aeroxCpuMission .viz-row { justify-content: space-between; align-items: center; gap: 12px; }
+  #aeroxCpuMission svg { display: block; width: 100%; height: auto; margin: 8px 0; }
+  #aeroxCpuMission .label { fill: var(--muted-foreground); font: 12px system-ui, sans-serif; }
+  #aeroxCpuMission .route-guide, #aeroxCpuMission .axis { stroke: var(--border); stroke-width: 1; }
+  #aeroxCpuMission .route-out { stroke: var(--viz-series-1); stroke-width: 4; stroke-linecap: round; fill: none; opacity: .28; }
+  #aeroxCpuMission .route-return { stroke: var(--viz-series-2); stroke-width: 4; stroke-linecap: round; fill: none; opacity: .28; stroke-dasharray: 8 6; }
+  #aeroxCpuMission .hub { fill: var(--primary); }
+  #aeroxCpuMission .customer { fill: var(--accent); stroke: var(--foreground); stroke-width: 1; }
+  #aeroxCpuMission .aircraft { fill: var(--foreground); stroke: var(--background); stroke-width: 2; }
+  #aeroxCpuMission .alt-line { stroke: var(--viz-series-1); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  #aeroxCpuMission .viz-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #aeroxCpuMission .form-label { display: flex; gap: 6px; align-items: center; margin: 0; }
+  #aeroxCpuMission .form-range { flex: 1 1 180px; }
+</style>
+<script>
+(() => {
+  const root = document.getElementById("aeroxCpuMission");
+  const outbound = [[0,0,0],[.01,0,.19],[.01,0,.63],[0,0,.92],[0,0,1.02],[.12,0,1.03],[1.46,0,1.01],[3.29,0,1.01],[5.17,0,1],[7.05,0,1],[8.93,0,1],[10.81,0,1],[12.69,0,1],[14.57,0,1],[16.45,0,1],[18.31,0,1],[19.61,0,1],[20.08,0,1],[20.11,0,1],[20.05,0,.99],[20.01,0,.78],[19.99,0,.47],[19.99,0,.18],[20,0,.03],[20,0,0],[20,0,0]];
+  const returning = [[20,0,0],[19.99,0,.19],[19.99,0,.63],[20,0,.92],[20,0,1.02],[19.88,0,1.03],[18.54,0,1.01],[16.7,0,1.01],[14.82,0,1],[12.94,0,1],[11.06,0,1],[9.18,0,1],[7.3,0,1],[5.42,0,1],[3.54,0,1],[1.68,0,1],[.38,0,1],[-.08,0,1],[-.12,0,1],[-.05,0,.98],[-.01,0,.76],[.01,0,.45],[.01,0,.17],[0,0,.02],[0,0,0],[0,0,0]];
+  const points = [...outbound.map(p => ({p, leg:"Outbound", t:p===outbound[0]?0:0})), ...returning.map(p => ({p, leg:"Return", t:0}))];
+  points.forEach((item,i) => item.t = i < 26 ? i*22.66/25 : 22.66 + (i-26)*22.60/25);
+  const slider = root.querySelector("#missionRange"), aircraft = root.querySelector("#aircraft"), altDot = root.querySelector("#altDot");
+  const phase = root.querySelector("#missionPhase"), readout = root.querySelector("#missionReadout"), time = root.querySelector("#timeReadout"), play = root.querySelector("#playBtn");
+  slider.max = String(points.length-1);
+  const mapX = x => 90 + x/20*540, mapY = y => 112-y*8;
+  const profile = points.map((d,i) => `${i?"L":"M"} ${70+i/(points.length-1)*580} ${267-d.p[2]*58}`).join(" ");
+  root.querySelector("#altPath").setAttribute("d",profile);
+  let index=0, timer=null;
+  function draw() {
+    const item=points[index], [x,y,z]=item.p, px=mapX(x), py=mapY(y), ax=70+index/(points.length-1)*580, ay=267-z*58;
+    aircraft.setAttribute("cx",px); aircraft.setAttribute("cy",py); altDot.setAttribute("cx",ax); altDot.setAttribute("cy",ay);
+    phase.textContent=item.leg; phase.style.color=item.leg==="Outbound"?"var(--viz-series-1)":"var(--viz-series-2)";
+    time.textContent=`${item.t.toFixed(1)} s`; readout.textContent=`${item.leg} · east ${x.toFixed(2)} m · north ${y.toFixed(2)} m · height ${z.toFixed(2)} m`;
+    slider.value=String(index);
+  }
+  slider.addEventListener("input",()=>{index=Number(slider.value);draw()});
+  play.addEventListener("click",()=>{
+    if(timer){clearInterval(timer);timer=null;play.textContent="Play";play.setAttribute("aria-label","Play mission");return}
+    if(index>=points.length-1) index=0;
+    play.textContent="Pause";play.setAttribute("aria-label","Pause mission");
+    timer=setInterval(()=>{if(index>=points.length-1){clearInterval(timer);timer=null;play.textContent="Play";play.setAttribute("aria-label","Play mission");return}index++;draw()},120);
+  });
+  draw();
+})();
+</script>

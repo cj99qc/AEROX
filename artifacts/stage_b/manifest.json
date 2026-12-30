@@ -1,0 +1,10 @@
+{
+  "algorithm": "SHA-256",
+  "files": {
+    "stage_b_simulation.json": {
+      "bytes": 7320,
+      "sha256": "5ef7fe7a6e486eeb21275fe4395fc33acf4b91c1827d9c70b6529de48e8773ba"
+    }
+  },
+  "label": "SIMULATION RESULTS"
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEROX · Mission console</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1419;--card:#122129;--line:#2e434b;--muted:#a2b8c1;--ink:#eef6f7;--accent:#7aead1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.5 system-ui,sans-serif;color:var(--ink)}
+header,main{max-width:1200px;margin:auto;padding:22px 4%}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line)}strong{letter-spacing:3px;font-size:19px}
+small,.tag{font:600 12px ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;color:var(--accent)}
+.tag{background:#163935;padding:6px 10px;border-radius:5px}.push{margin-left:auto}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-1px}
+h2{font-size:19px}h3{font-size:15px}p,footer,#identity{color:var(--muted)}
+section{background:var(--card);border:1px solid var(--line);padding:22px;border-radius:14px;min-width:0}
+#access{max-width:510px;margin:8vh auto}label{display:block;margin:10px 0 6px}
+input,button{font:inherit;border:1px solid var(--line);padding:9px 13px;border-radius:7px;min-width:0}
+input{background:#0b171d;flex:1}button{background:#243942;font-weight:600;cursor:pointer;color:var(--ink)}
+button:disabled{opacity:.55;cursor:default}button:hover:enabled{border-color:var(--accent)}
+.primary{background:var(--accent);color:#092821}#stop{background:#aa3037;border-color:#ff9094;color:white}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+#track{width:100%;accent-color:var(--accent);margin:10px 0}
+#events{max-height:255px;overflow:auto;margin:16px 0}#events button{display:block;width:100%;text-align:left;background:transparent;
+border:0;border-top:1px solid var(--line);border-radius:0;font:14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+#events button[aria-current=true]{background:#1b4141;color:var(--accent)}
+#detail{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:310px;overflow:auto}
+#stopPanel{margin-bottom:18px;border-left:4px solid #f97e78}#stopState,#notice{color:#ffc19e;overflow-wrap:anywhere}
+#pads>div{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}#pads b{color:var(--accent)}
+#pads .fault{color:#ff958d}#summary{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+footer{font-size:13px;margin-top:18px}#notice:empty{display:none}[hidden]{display:none!important}
+@media(max-width:780px){.grid{grid-template-columns:1fr}section{padding:16px}.row input{flex-basis:100%}}
+</style>
+<script src="/operator.js" defer></script>
+</head>
+<body>
+<header><strong>AEROX</strong><span class="tag">SIMULATION RESULTS</span>
+<span class="push" id="identity"></span><button id="logout" hidden>Sign out</button></header>
+<main>
+<p role="alert" id="notice"></p>
+<section id="access">
+  <small>Local simulator</small>
+  <h1>Mission console</h1>
+  <p>Sign in to replay recorded missions. Staff can also monitor fictional ChargeNet pads and request a simulated stop.</p>
+  <form id="login"><label for="token">Access token</label>
+    <div class="row"><input id="token" type="password" autocomplete="off" required>
+    <button class="primary">Sign in</button></div>
+  </form>
+  <footer>The token stays in this tab until sign-out or reload.</footer>
+</section>
+<div id="console" hidden>
+  <div class="row"><h1 id="title">Mission console</h1><span class="push" id="sync"></span></div>
+  <section id="stopPanel" hidden>
+    <h2>Simulated emergency stop</h2>
+    <p id="stopState" role="status"></p>
+    <form class="row" id="stopForm">
+      <input aria-label="Stop reason" id="reason" placeholder="Reason for stop" maxlength="300" required>
+      <button id="stop">Request simulated stop</button>
+    </form>
+    <footer>Records a stop request and pauses replay. No aircraft connection or flight authority.</footer>
+  </section>
+  <div class="grid">
+    <section>
+      <div class="row"><h2>Mission replay</h2><button class="push" id="refresh">Refresh</button></div>
+      <form class="row" id="filter" hidden><input aria-label="Customer ID" id="customer" placeholder="All customers and site events">
+        <button>Apply</button></form>
+      <div id="events"></div>
+      <p id="summary"></p>
+      <input type="range" aria-label="Replay position" id="track" min="0" max="0" value="0">
+      <div class="row"><button id="play" class="primary">Play</button><button id="start">First page</button>
+      <button class="push" id="next">Next page</button></div>
+      <details><summary>Event data</summary><pre id="detail"></pre></details>
+    </section>
+    <section id="chargePanel" hidden>
+      <small>Fictional site</small><h2>ChargeNet</h2>
+      <p id="tick"></p><div id="pads"></div>
+    </section>
+  </div>
+  <footer>SIMULATION RESULTS · Playback advances one recorded event per second. Site and stop status refresh every five seconds.</footer>
+</div>
+</main>
+</body>
+</html>

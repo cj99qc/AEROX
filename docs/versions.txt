@@ -1,0 +1,27 @@
+AEROX compatibility matrix | inspection 2026-12-29 | simulation only
+Component         Local CPU host                       Separate RTX target (unverified)
+OS / CPU          Ubuntu 22.04.5 i5-8300H 4C/8T        Ubuntu 24.04 x86_64 requested
+ROS / Python      Humble rclpy 3.3.22, 3.10.12; AEROX bridge built     Jazzy system 3.12 (user variation from PDF)
+Isaac / Python    absent                               Sim 5.1.0 standalone, internal 3.11
+Pegasus / Lab     absent                               v5.1.0 / v2.3.2 (record actual Git SHAs on host)
+PX4 / DDS         v1.16.0 SITL + SIH and Gazebo Classic 11.14 Iris smoke passed; px4_msgs 392e831; XRCE Agent v2.4.3  SITL and exact `px4_msgs` commit
+RAM / free disk   11 GiB / 102 GiB free                 check 32 GB RAM and 50 GB SSD minimum
+GPU               GTX 1050 Mobile, VRAM unknown        check RT cores and 16 GB VRAM
+Driver / CUDA     nvidia-smi failed, no nvcc           580.65.06 tested Linux driver per Sim docs
+Python research   torch 2.14.1+cu130 CPU only here      independent from Isaac and ROS
+Core tests        stdlib, pytest 6.2.5 available        run in clean Python environment
+
+The runtime driver is unknown. Installed driver package records do not establish a working GPU.
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.
+Host system search found no installed PX4, Isaac Sim, Isaac Lab or MicroXRCEAgent; PX4 source and SITL binary now live only under the project-local ignored `.local-deps` tree.
+No ROS overlays inside Isaac. Start external ROS nodes in a separate shell. Rebuild messages on target.
+Jazzy is a documented user variation. PDF A-1 specifically calls for Humble. Do not silently count
+a Jazzy-only test as satisfying Humble. 5.1 is an archived pin, maintained for project compatibility.
+Official sources reviewed
+https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html
+https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_ros.html
+https://github.com/PegasusSimulator/PegasusSimulator/releases
+https://github.com/isaac-sim/IsaacLab/tree/v2.3.2
+https://docs.px4.io/main/en/middleware/uxrce_dds
+https://docs.px4.io/v1.16/en/ros2/user_guide
+https://github.com/PX4/px4_msgs

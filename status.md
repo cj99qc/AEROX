@@ -1,0 +1,114 @@
+# AEROX implementation status
+
+Last updated: 2026-12-29
+
+Status values: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED`, `PASSED`, `FAILED`.
+
+## Milestone 0 – foundation
+
+- [x] Read the complete 48-page PDF baseline specification — `PASSED`
+- [x] Read the complete `AEROX.md` extension specification — `PASSED`
+- [x] Inspect local operating system, Python, ROS, GPU, RAM, and storage — `PASSED`
+- [x] Record local compatibility limitations — `IMPLEMENTED`
+- [x] Establish simulator-independent repository structure — `IMPLEMENTED`
+- [x] Create dependency isolation metadata — `IMPLEMENTED`
+- [x] Create configuration system — `IMPLEMENTED`
+- [x] Create project architecture and command documentation — `IMPLEMENTED`
+- [x] Establish automated tests — `TESTED`
+- [x] Add PDF-to-code requirements traceability matrix covering Parts 0–16 and Stage A/B criteria — `IMPLEMENTED`
+
+## Milestone 1 – core models
+
+- [x] Versioned 14-field mission contract — `TESTED`
+- [x] Typed metadata envelope and validation — `TESTED`
+- [x] SI units and ENU/NED transformations — `TESTED`
+- [x] Simulation and monotonic clock abstraction — `TESTED`
+- [x] Configuration validation — `TESTED`
+- [x] Lightweight quadcopter physics — `TESTED`
+- [x] Analytical energy model — `TESTED`
+- [x] Payload acceptance/refusal rules — `TESTED`
+- [x] Sensor noise, bias, latency, and dropout model — `TESTED`
+- [x] Deterministic safety interlocks — `TESTED`
+- [x] Seven-category fault injection monitor — `TESTED`
+- [x] Secure parcel handover state machine — `TESTED`
+- [x] Atomic ChargeNet reservation model — `TESTED`
+- [x] Explainable dispatch eligibility and selection — `TESTED`
+- [x] Dispatch input validation, unique identities, route/reserve hard gates, and JSON audit snapshots — `TESTED`; full mission contract/event persistence remains open
+- [x] Thread-safe ChargeNet token/lease/occupancy checks, including expiry before activation — `TESTED`; in-memory only
+- [x] Fictional PAD_A/PAD_B/WAIT_1 ChargeNet site, low-SoC queue, pad-fault reassignment, and logical-tick watchdog scenarios — `TESTED` (no database persistence)
+- [x] A*, Dijkstra, and full-replan CPU occupancy-grid baselines with measured path metrics — `TESTED`; not D* Lite/RRT*/MPC
+- [x] Deterministic ENU separation guard with synchronized timestamps, closest-approach prediction, and stale/missing-track hold — `TESTED`; no PX4 command integration
+- [x] Framework-independent operator service core for trusted-principal RBAC, scoped replay, dispatch audit and simulation-only E-stop — `TESTED` (no credential authentication, HTTP app or database)
+- [x] Atomic in-process drone/job claims, validated lifecycle updates, and idempotent retries — `TESTED` (not durable or cross-process)
+- [x] Configurable economics model for caller-provided monetary assumptions — `TESTED` (no market-price claims)
+- [x] Telemetry freshness, duplicate, ordering, frame, and image-time transform gate — `TESTED`
+- [x] Mission lifecycle transition validation — `TESTED`
+- [x] Deterministic maintenance READY/WATCH/GROUNDED assessment — `TESTED`
+- [x] Seeded discrete-event delivery arrival simulation — `TESTED`
+- [x] Diagonal covariance prediction and measurement fusion — `TESTED`
+- [x] Multi-sensor timestamp skew rejection — `TESTED`
+- [x] Lightweight delivery, handover, return, and charging round trip — `TESTED`
+- [x] Conventional takeoff, hover, waypoint, landing, and cancellation baseline — `TESTED`
+- [x] 3D rigid-body plant with motor lag, CoM offset, wind-relative drag, and bounded attitude — `TESTED`
+- [x] Cascaded waypoint controller integrated with 3D plant across payload, CoM, wind, and yaw — `TESTED`
+- [x] Synthetic belly-camera precision landing and blocked-pad controlled return — `TESTED`
+- [x] 0.35 kg loaded crosswind delivery, synthetic camera landing, parcel handover/relock, empty return, blocked-pad abort, and injected gust-threshold safe return — `TESTED` (CPU plant; gust impulse, hardware latch/parcel and PX4/Isaac remain untested)
+- [x] Fourteen-sensor manifest, seeded streams, sensor health, fusion, and no-RF Remote ID stub — `TESTED`
+- [x] Six-case handover red-team software tests — `TESTED`
+- [x] Handover interruption, latch, payload, armed-state checks and redacted audit — `TESTED`
+- [x] Seven-category signal injection, streaming detection, recovery routes, confusion metrics, latency, and false alarms — `TESTED` (synthetic signals and simulation only)
+- [x] Fleet/charger discrete-event twin and seeded Monte Carlo report — `TESTED`
+- [x] Spatial demand assignment, route-relative wind, and optional hub-local drone/charger pools — `TESTED` (no inter-hub repositioning)
+- [x] Reproducible partial Stage A evidence bundle with checksummed manifest — `TESTED`; not a seven-criterion gate pass
+- [x] Stage B CPU scenarios for separation, give-way, five reservation conflicts, dispatch, return item, NFZ, wind, and maintenance — `TESTED`; ROS isolation criterion remains incomplete
+- [x] ROS/PX4/Isaac version and host compatibility notes — `IMPLEMENTED`
+- [x] PDF and AEROX.md traceability matrix covering Stage A/B criteria — `IMPLEMENTED`
+- [x] ROS 2 Humble mission-envelope transport/validation bridge — `TESTED` (JSON `std_msgs/String`, no frame transform or flight authority)
+- [x] PX4 1.16 ROS message package — `TESTED` (commit `392e831`, builds and imports on Humble)
+- [ ] Isaac Sim adapter — `NOT_STARTED` (target system: Ubuntu 24.04 + RTX)
+- [x] PX4 v1.16.0 POSIX SITL firmware build — `TESTED` (binary built and run with built-in SIH)
+- [x] PX4 v1.16 SITL ↔ Micro XRCE-DDS Agent v2.4.3 ↔ ROS 2 Humble smoke integration — `TESTED` (built-in SIH and headless Gazebo Iris; live PX4 status topics received)
+- [x] Two concurrent PX4 SIH instances with isolated ROS namespaces and live status samples — `TESTED` (namespace plumbing only; no separation or give-way scenario)
+- [x] Two concurrent PX4 Gazebo Iris instances with isolated `/px4_1` and `/px4_2` status and local-position topics — `TESTED` (no shared-frame trajectory or separation/give-way proof)
+- [x] U.S. regulatory overview from FAA/OIRA primary sources — `IMPLEMENTED` (dated planning matrix, not legal/compliance advice)
+- [x] Security plan and prop-off bench checklist — `IMPLEMENTED` (no security or hardware validation)
+- [x] Deterministic Stage B scenario JSON and SHA-256 manifest — `TESTED`; six of seven software checks pass, runtime B1 remains open
+- [x] PX4 Gazebo Classic plugin build and headless Iris SITL/uXRCE smoke check — `TESTED` (PX4 connected on TCP 4560; ROS received `vehicle_status_v1` with pre-flight checks passing)
+- [ ] Runtime-integrated Stage B separation, intruder give-way, NFZ, return-item, and charging scenarios — `IN_PROGRESS` (CPU software scenarios and topic smokes exist; common-frame separation trace is absent)
+- [x] Held-out tabular RL versus conventional hover-tracking comparison — `TESTED` (research-only lightweight plant with noisy/delayed feedback; conventional completed 12/12, RL 1/12 and had higher tracking error)
+
+## Evidence
+
+- Command: `python3 -B -m unittest discover -s tests -v`
+- Result: 206 core tests passed in 9.589 seconds. Six ROS adapter tests passed; `colcon build --packages-select px4_msgs aerox_ros2` finished.
+- Environment: Ubuntu 22.04.5, Python 3.10.12, ROS 2 Humble present; NVIDIA driver unavailable in current workspace.
+- ROS adapter: six contract tests pass; `colcon build --packages-select aerox_ros2` finishes, and a live valid-envelope forward / invalid-envelope drop check passed. That in-process contract check emitted UDP sandbox warnings; separate PX4 uXRCE runtime checks established live DDS transport.
+- PX4: `make px4_sitl_default -j2` built `build/px4_sitl_default/bin/px4` from the pinned v1.16.0 checkout using `.venv-sitl`; incremental build and `px4 -h` smoke check succeeded. `px4_msgs` commit `392e831` and `aerox_ros2` build together. Micro XRCE Agent v2.4.3 built from tag commit `7362281`. With PX4's built-in SIH and `ROS_DOMAIN_ID=74`, the agent established a client session, ROS discovered `/fmu/in/*` and `/fmu/out/*`, and `ros2 topic echo /fmu/out/vehicle_status_v1 --once` returned a live sample. This is PX4 SITL/uXRCE transport evidence, not Gazebo, Isaac, flight, or safety-gate evidence.
+- Saved smoke summary: [`docs/evidence/px4_uxrce_smoke.md`](docs/evidence/px4_uxrce_smoke.md).
+- Saved two-instance summary: [`docs/evidence/px4_multi_instance_smoke.md`](docs/evidence/px4_multi_instance_smoke.md).
+- Gazebo Classic: all 143 PX4 plugin targets compiled and linked using GStreamer development packages extracted to ignored `.local-deps/gstreamer-dev`; no system packages were installed. Headless Iris SITL connected to Gazebo on TCP port 4560, started the uXRCE client, and returned a ROS `vehicle_status_v1` sample with `pre_flight_checks_pass: true`. See [`docs/evidence/px4_gazebo_smoke.md`](docs/evidence/px4_gazebo_smoke.md).
+- Two-Iris Gazebo Classic smoke check: both PX4 processes returned status (`system_id` 2 and 3; preflight true; failsafe false) and valid local-position estimates in distinct ROS namespaces. The launch script requested world Y positions 3 m and 6 m; local estimator positions are not a common world frame. See [`docs/evidence/px4_multi_gazebo_smoke.md`](docs/evidence/px4_multi_gazebo_smoke.md).
+- Dispatch registry, economics model, regulatory overview, and security planning docs were added. The registry remains in-memory; economics uses caller-supplied assumptions; regulatory/security documents are not operational approvals or validation.
+- Evidence command: `python3 -m aerox_core.evidence.stage_a --output artifacts/stage_a --seed 42`
+- Refreshed Stage A JSON contains the loaded crosswind round-trip, blocked-pad safe return, and injected gust-threshold safe-return scenario traces. Its SHA-256 manifest verified after generation.
+- Stage B software evidence: `python3 -B -m aerox_core.evidence.stage_b_report --output artifacts/stage_b`; generated manifest was verified. It reports 6/7 CPU checks and keeps the gate `IN_PROGRESS`.
+- Full core suite: `python3 -B -m unittest discover -s tests -v` — 206 passed after dispatch, ChargeNet, planner, separation guard, evidence, assignment, economics, integrated mission, and operator service additions.
+- Evidence records sensor suite, seven-category fault trials, six handover cases, precision landing, lightweight round trip, research-only held-out RL comparison, Stage B scenarios, and per-hub resource capacity. It is labeled `SIMULATION RESULTS`, documents limitations, and writes a SHA-256 manifest.
+- Stage A and Stage B gates remain `IN_PROGRESS`; the evidence bundle does not claim either passed.
+
+## Next executable tasks
+
+1. Capture common-world Gazebo trajectories and verify fleet conflict/give-way decisions against concurrent instances; the CPU coordinator has focused tests, but live common-frame traces are absent.
+2. On Ubuntu 24.04 + RTX, implement and verify Isaac Sim/Pegasus adapters; this CPU host cannot run them.
+3. Improve the offline RL study before moving it to Isaac Lab/PX4/PID: noisy/delayed-feedback RL completed only 1/12 held-out hover trials versus 12/12 for conventional control.
+4. Extend Stage B to end-to-end aircraft/charger execution, then write remaining Stage A/B gate artifacts.
+
+## CPU workstream update (2026-12-30)
+
+- [x] Added CPU fleet coordinator for common-frame pairwise separation assessment and deterministic give-way decisions. Focused tests: 4 passed. Output is decision data and does not command aircraft.
+- [x] Added sequential dispatch-to-delivery-to-return-to-ChargeNet scenario and Stage B evidence record. Focused tests: 3 passed. Charging duration and battery state changes are not modeled.
+- [x] Tightened operator mission replay and dispatch audit authorization, including filtering before pagination. Focused operator tests: 12 passed. Credential authentication and durable persistence remain outstanding.
+- [ ] Validate pair coordination with concurrent Gazebo/PX4 common-world trajectories and record runtime minimum separation.
+- [ ] Add charging duration and battery-state transitions to the fleet charging scenario.
+- [ ] Add durable operator event persistence and transport authentication.
+
