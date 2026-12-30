@@ -1,0 +1,136 @@
+{
+  "label": "SIMULATION RESULTS",
+  "success": true,
+  "state": "COMPLETED",
+  "reason": "Route completed",
+  "route": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      3.0,
+      2.0
+    ],
+    [
+      6.0,
+      1.0
+    ],
+    [
+      3.0,
+      -2.0
+    ]
+  ],
+  "legs": [
+    {
+      "start": 0,
+      "target": 1,
+      "payload_kg": 0.2,
+      "position_m": [
+        2.998648285172585,
+        1.9988703929130598,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 1,
+      "target": 2,
+      "payload_kg": 0.0,
+      "position_m": [
+        5.9994192940098,
+        0.9991697946269492,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 2,
+      "target": 3,
+      "payload_kg": 0.2,
+      "position_m": [
+        3.001490879215976,
+        -2.000587129219034,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 3,
+      "target": 0,
+      "payload_kg": 0.0,
+      "position_m": [
+        0.0007693391241421216,
+        -0.0010141686692677569,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "action": "PICKUP",
+      "pad": 0,
+      "time_s": 0.0,
+      "payload_after_kg": 0.2
+    },
+    {
+      "action": "DELIVERY",
+      "pad": 1,
+      "time_s": 14.079999999999984,
+      "payload_after_kg": 0.0
+    },
+    {
+      "action": "PICKUP",
+      "pad": 2,
+      "time_s": 28.13999999999972,
+      "payload_after_kg": 0.2
+    },
+    {
+      "action": "DELIVERY",
+      "pad": 3,
+      "time_s": 42.319999999999936,
+      "payload_after_kg": 0.0
+    }
+  ],
+  "samples": 2819,
+  "flight_energy_wh": 2.9902981423583017,
+  "dynamics": "AEROX CPU",
+  "viewer": "none"
+}

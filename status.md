@@ -1,6 +1,6 @@
 # AEROX implementation status
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 Status values: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED`, `PASSED`, `FAILED`.
 
@@ -112,3 +112,48 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED`,
 - [ ] Add charging duration and battery-state transitions to the fleet charging scenario.
 - [ ] Add durable operator event persistence and transport authentication.
 
+
+## 2026-12-30 single drone
+
+LOW_RESOURCE single launcher and live USD scene implemented. Four integrated
+mission tests passed. CPU delivery completed, blocked pad returned and aborted,
+and 0.65 kg was refused before launch. After merging same-tick motor stop
+observations, Isaac 5.1 headless run d34dab2e50274f79aa7c2c9eb0db3fb8
+completed with 1557 decoded envelopes and strictly increasing timestamps.
+Kit logged GPU creation failure in the sandbox. Only CPU dynamics and
+headless scene updates confirmed. Desktop rendering and PX4/Pegasus
+integration remain open. See docs/commands.md.
+
+## Native single drone follow-up, 2026-12-30
+
+Isaac 5.1 CPU PhysX completed the 0.20 kg round trip (4f58b6c0993b4f8dbd799c2b493cbfcb,
+1550 samples). With 0.50 kg and a blocked destination the controller returned
+and aborted delivery (85cdb8c632b6438f890018f9f335404f). The controller uses
+ideal state feedback, software touchdown and synthetic guidance. The live
+CPU telemetry pipe reached the Jazzy publisher. DDS sockets were denied.
+RTX capture and rendering remain unverified without GPU access. PX4,
+Pegasus and XRCE are missing locally. The separate Pegasus launcher and
+PX4 observer remain unverified. Stage A is open.
+
+## Five-pad circuit
+
+Single mode now defaults to two pickups, two deliveries and an empty return.
+CPU and headless PhysX completed the route. PhysX evidence is in
+artifacts/single/8316f18cb6ae4f339718d9e3c87d6c73. A custom four-pad CPU
+route completed. Blocking the first delivery returned the drone to its pickup
+pad and aborted. Tray motion is scripted. Desktop framing remains unverified.
+
+## Dispatch launch fix
+Reproduced duplicate home rejection before Isaac startup. Removed the
+redundant return coordinate and retained browser launch logs. The corrected
+A to D route with 250 g completed headless PhysX including automatic return
+(e2777bae8386412584966e671bfa2a22). The native --console panel and idle
+scene constructed headlessly. Desktop rendering and click interaction
+remain unverified.
+
+## Pickup weight checks
+
+CPU runs accepted B, C, D, G and H and refused E and F. Headless PhysX
+run d5c5a3c5cb9f4b9a9d7d935ab1ec2363 landed at E, recorded 520 g, and
+returned to A with zero payload throughout. Native desktop notice and
+audible speech remain unverified. The scale is a simulated inventory reading.

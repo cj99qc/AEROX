@@ -1,0 +1,94 @@
+{
+  "delivery_refused": true,
+  "label": "SIMULATION RESULTS",
+  "success": true,
+  "state": "RETURNED_EMPTY",
+  "reason": "The package at pad E is too heavy. It weighs 520 grams. My limit is 500 grams. I'm returning home empty.",
+  "route": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      -5.0,
+      4.0
+    ],
+    [
+      6.0,
+      0.0
+    ]
+  ],
+  "legs": [
+    {
+      "start": 0,
+      "target": 1,
+      "payload_kg": 0.0,
+      "position_m": [
+        -4.999393285622674,
+        3.9987764666190424,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 1,
+      "target": 0,
+      "payload_kg": 0.0,
+      "position_m": [
+        -0.0009166389638594422,
+        3.48733695189589e-05,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "action": "WEIGH",
+      "pad": 1,
+      "station": "E",
+      "time_s": 15.539999999999985,
+      "measured_kg": 0.52,
+      "dimensions_cm": [
+        20.0,
+        10.0,
+        10.4
+      ]
+    },
+    {
+      "action": "OVERWEIGHT",
+      "pad": 1,
+      "station": "E",
+      "time_s": 15.539999999999985,
+      "payload_after_kg": 0.0,
+      "message": "The package at pad E is too heavy. It weighs 520 grams. My limit is 500 grams. I'm returning home empty."
+    },
+    {
+      "action": "RETURNED_EMPTY",
+      "pad": 0,
+      "time_s": 31.0199999999997
+    }
+  ],
+  "samples": 1551,
+  "flight_energy_wh": 1.5560823761885372,
+  "dynamics": "AEROX CPU",
+  "viewer": "none"
+}

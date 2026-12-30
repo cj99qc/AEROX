@@ -1,0 +1,50 @@
+{
+  "label": "SIMULATION RESULTS",
+  "success": false,
+  "state": "ABORTED",
+  "payload_kg": 0.2,
+  "return_payload_kg": 0.0,
+  "environment": {
+    "steady_crosswind_m_s": [
+      0.0,
+      0.0
+    ],
+    "blocked_destination": false,
+    "gust_abort_at_s": null,
+    "gust_plant_impulse_simulated": false
+  },
+  "energy_estimate_wh": 3.262636232989313,
+  "outbound": {
+    "phase": "FAILED",
+    "position_m": [
+      0.05436790734529495,
+      0.0014997104881331325,
+      0.0012583044171333296
+    ],
+    "velocity_m_s": [
+      -5.287379462970421e-05,
+      -0.0001538471260573715,
+      0.042071446776390076
+    ],
+    "elapsed_s": 180.0,
+    "reached_waypoints": 0,
+    "events": [
+      "takeoff"
+    ],
+    "reason": "navigation timeout",
+    "max_tilt_rad": 0.0003313786809531253,
+    "peak_rotor_rad_s": 737.0435715573319,
+    "energy_proxy_s": 322.41221145988465
+  },
+  "return_leg": null,
+  "events": [
+    "payload_validated",
+    "energy_reserve_checked",
+    "outbound:takeoff"
+  ],
+  "reason": "navigation timeout",
+  "samples": 9000,
+  "flight_energy_wh": 10.531344374216747,
+  "dynamics": "Isaac PhysX",
+  "viewer": "Isaac Sim"
+}

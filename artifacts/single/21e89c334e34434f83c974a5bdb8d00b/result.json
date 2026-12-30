@@ -1,0 +1,84 @@
+{
+  "label": "SIMULATION RESULTS",
+  "success": false,
+  "state": "ABORTED",
+  "reason": "landing guidance unavailable or blocked",
+  "route": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      6.0,
+      0.0
+    ],
+    [
+      5.0,
+      4.0
+    ],
+    [
+      0.0,
+      6.0
+    ],
+    [
+      -5.0,
+      4.0
+    ]
+  ],
+  "legs": [
+    {
+      "start": 0,
+      "target": 1,
+      "payload_kg": 0.0,
+      "position_m": [
+        5.999630649269682,
+        -0.0006098348046111111,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 1,
+      "target": 2,
+      "payload_kg": 0.2,
+      "position_m": [
+        5.99956699556396,
+        -0.0002875311695793191,
+        0.0
+      ],
+      "state": "CANCELLED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "hold_landing_aborted",
+        "return_home_locked",
+        "landed_after_cancellation",
+        "disarmed",
+        "motors_stopped"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "action": "PICKUP",
+      "pad": 1,
+      "time_s": 15.539999999999985,
+      "payload_after_kg": 0.2
+    }
+  ],
+  "samples": 1727,
+  "flight_energy_wh": 1.8562758290069399,
+  "dynamics": "AEROX CPU",
+  "viewer": "none"
+}

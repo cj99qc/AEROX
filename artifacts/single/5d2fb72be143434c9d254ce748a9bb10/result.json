@@ -1,0 +1,66 @@
+{
+  "label": "SIMULATION RESULTS",
+  "success": false,
+  "state": "ABORTED",
+  "payload_kg": 0.2,
+  "return_payload_kg": 0.0,
+  "environment": {
+    "steady_crosswind_m_s": [
+      0.0,
+      0.0
+    ],
+    "blocked_destination": true,
+    "gust_abort_at_s": null,
+    "gust_plant_impulse_simulated": false
+  },
+  "energy_estimate_wh": 3.262636232989313,
+  "outbound": {
+    "phase": "CANCELLED",
+    "position_m": [
+      0.0003183136221529283,
+      -3.0319932733204426e-16,
+      0.0
+    ],
+    "velocity_m_s": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "elapsed_s": 20.859999999999985,
+    "reached_waypoints": 1,
+    "events": [
+      "takeoff",
+      "hover_stable",
+      "waypoint_0_reached",
+      "landing",
+      "hold_landing_aborted",
+      "return_home_locked",
+      "landed_after_cancellation",
+      "disarmed",
+      "motors_stopped"
+    ],
+    "reason": "landing guidance unavailable or blocked",
+    "max_tilt_rad": 0.2032260994787323,
+    "peak_rotor_rad_s": 730.8215412381429,
+    "energy_proxy_s": 32.509445202781365
+  },
+  "return_leg": null,
+  "events": [
+    "payload_validated",
+    "energy_reserve_checked",
+    "outbound:takeoff",
+    "outbound:hover_stable",
+    "outbound:waypoint_0_reached",
+    "outbound:landing",
+    "outbound:hold_landing_aborted",
+    "outbound:return_home_locked",
+    "outbound:landed_after_cancellation",
+    "outbound:disarmed",
+    "outbound:motors_stopped"
+  ],
+  "reason": "landing guidance unavailable or blocked",
+  "samples": 1044,
+  "flight_energy_wh": 1.1854046936665035,
+  "dynamics": "AEROX CPU",
+  "viewer": "none"
+}

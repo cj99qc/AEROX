@@ -1,0 +1,113 @@
+{
+  "delivery_refused": false,
+  "label": "SIMULATION RESULTS",
+  "success": true,
+  "state": "COMPLETED",
+  "reason": "Route completed",
+  "route": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      6.0,
+      0.0
+    ],
+    [
+      5.0,
+      4.0
+    ]
+  ],
+  "legs": [
+    {
+      "start": 0,
+      "target": 1,
+      "payload_kg": 0.0,
+      "position_m": [
+        5.999630649269682,
+        -0.0006098348046111111,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 1,
+      "target": 2,
+      "payload_kg": 0.2,
+      "position_m": [
+        4.999279791948114,
+        3.9985809646205865,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 2,
+      "target": 0,
+      "payload_kg": 0.0,
+      "position_m": [
+        0.0005200360471464608,
+        -8.263467727814914e-05,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "action": "WEIGH",
+      "pad": 1,
+      "station": "B",
+      "time_s": 15.539999999999985,
+      "measured_kg": 0.2,
+      "dimensions_cm": [
+        20.0,
+        10.0,
+        4.0
+      ]
+    },
+    {
+      "action": "PICKUP",
+      "pad": 1,
+      "time_s": 15.539999999999985,
+      "payload_after_kg": 0.2
+    },
+    {
+      "action": "DELIVERY",
+      "pad": 2,
+      "time_s": 30.099999999999714,
+      "payload_after_kg": 0.0
+    }
+  ],
+  "samples": 2279,
+  "flight_energy_wh": 2.373727567318303,
+  "dynamics": "AEROX CPU",
+  "viewer": "none"
+}

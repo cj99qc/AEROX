@@ -68,6 +68,7 @@ def run_flight(
     origin_m: Vector = (0.0, 0.0, 0.0),
     observe: Callable[[FlightSample], None] | None = None,
     landing_guidance: Callable[[float, QuadrotorState], Vector | None] | None = None,
+    plant_step: Callable = step_quadrotor,
     stop_requested: Callable[[float], bool] | None = None,
     abort_requested: Callable[[float, QuadrotorState], str | None] | None = None,
 ) -> FlightResult:
@@ -168,7 +169,7 @@ def run_flight(
         ref = velocity_reference(pos, target, cfg, phase == FlightPhase.LANDING)
         commands = control(state, params, cfg, ref, cfg.wind_m_s)
         try:
-            state = step_quadrotor(state, params, commands, dt, wind_m_s=cfg.wind_m_s)
+            state = plant_step(state, params, commands, dt, wind_m_s=cfg.wind_m_s)
         except ValueError as error:
             return finish(FlightPhase.FAILED, str(error))
         elapsed = (tick + 1) * dt

@@ -4,11 +4,25 @@ set -eo pipefail
 root="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
 mode="${1:-check}"
 case "$mode" in
-    check|probe|launch) ;;
-    *) echo "usage: bash scripts/isaac.sh [check|probe|launch]" >&2; exit 2 ;;
+    check|probe|launch|single) ;;
+    *) echo "usage: bash scripts/isaac.sh [check|probe|launch|single]" >&2; exit 2 ;;
 esac
 sim="${ISAACSIM_PATH:-$HOME/isaacsim}"
 export ISAACSIM_PATH="$sim"
+if [[ "$mode" == single ]]; then
+    shift
+    cd "$root"
+    if [[ "${1:-}" == --cpu ]]; then
+        exec /usr/bin/python3 -B -m simulation.isaac.single "$@"
+    fi
+    [[ -x "$sim/python.sh" && "$(head -c 6 "$sim/VERSION")" == 5.1.0* ]] || {
+        echo "Set ISAACSIM_PATH to the standalone Isaac Sim 5.1.0 directory" >&2
+        exit 1
+    }
+    unset PYTHONPATH PYTHONHOME LD_LIBRARY_PATH ROS_DISTRO AMENT_PREFIX_PATH CONDA_PREFIX VIRTUAL_ENV
+    export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+    exec "$sim/python.sh" -m simulation.isaac.single "$@"
+fi
 /usr/bin/python3 -I -B "$root/scripts/target_check.py"
 if [[ "$mode" == check ]]; then exit 0; fi
 clean=(/usr/bin/env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8

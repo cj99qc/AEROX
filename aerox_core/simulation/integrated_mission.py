@@ -10,11 +10,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from typing import Callable
 
 from aerox_core.fleet.lifecycle import MissionState, transition
 from aerox_core.flight import FlightPhase, FlightResult, FlightSample, NavigationConfig, Waypoint, run_flight
 from aerox_core.handover import HandoverMachine
 from aerox_core.models.config import DEFAULT
+from aerox_core.models.physics import step_quadrotor
 from aerox_core.models.energy import EnergyModel
 from aerox_core.safety.interlocks import SafetyState
 from aerox_core.simulation.landing import PadApproach
@@ -95,6 +97,8 @@ def run_integrated_delivery(
     gust_abort_at_s: float | None = None,
     seed: int = 42,
     capture_trace: bool = False,
+    plant_step: Callable = step_quadrotor,
+    on_sample: Callable[[str, FlightSample], None] | None = None,
 ) -> IntegratedMissionResult:
     """Run loaded outbound, customer handover, and configurable return leg.
 
@@ -127,6 +131,14 @@ def run_integrated_delivery(
     return_leg: FlightResult | None = None
     outbound_trace: list[FlightSample] = []
     return_trace: list[FlightSample] = []
+    def observer(leg, trace):
+        def emit(sample):
+            if capture_trace:
+                trace.append(sample)
+            if on_sample is not None:
+                on_sample(leg, sample)
+        return emit if capture_trace or on_sample is not None else None
+
     estimate = EnergyModel(battery_capacity_wh=battery_wh).estimate(
         DEFAULT.empty_mass_kg + max(payload_kg, return_payload_kg), 2 * route_distance_m,
         wind_m_s=math.hypot(*crosswind_m_s),
@@ -158,7 +170,8 @@ def run_integrated_delivery(
             safety=SafetyState(False, True, payload_kg, battery_fraction=1.0),
             landing_guidance=destination_pad,
             abort_requested=gust_monitor if gust_abort_at_s is not None else None,
-            observe=outbound_trace.append if capture_trace else None,
+            plant_step=plant_step,
+            observe=observer("outbound", outbound_trace),
         )
         events.extend(f"outbound:{event}" for event in outbound.events)
         if outbound.phase != FlightPhase.COMPLETED:
@@ -200,7 +213,8 @@ def run_integrated_delivery(
             safety=SafetyState(False, True, return_payload_kg, battery_fraction=0.5),
             origin_m=(route_distance_m, 0.0, 0.0),
             landing_guidance=hub_pad,
-            observe=return_trace.append if capture_trace else None,
+            plant_step=plant_step,
+            observe=observer("return", return_trace),
         )
         events.extend(f"return:{event}" for event in return_leg.events)
         if return_payload_kg > 0:

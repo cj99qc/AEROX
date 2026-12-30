@@ -19,6 +19,7 @@ setup(
     entry_points={
         "console_scripts": [
             "mission_contract_bridge = aerox_ros2.node:main",
+            "px4_observer = aerox_ros2.px4_observer:main",
         ],
     },
 )

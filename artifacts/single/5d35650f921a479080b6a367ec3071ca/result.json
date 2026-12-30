@@ -1,0 +1,113 @@
+{
+  "delivery_refused": false,
+  "label": "SIMULATION RESULTS",
+  "success": true,
+  "state": "COMPLETED",
+  "reason": "Route completed",
+  "route": [
+    [
+      0,
+      0
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      0,
+      6
+    ]
+  ],
+  "legs": [
+    {
+      "start": 0,
+      "target": 1,
+      "payload_kg": 0.0,
+      "position_m": [
+        4.999621391296387,
+        3.9980831146240234,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 1,
+      "target": 2,
+      "payload_kg": 0.35,
+      "position_m": [
+        7.565307896584272e-05,
+        5.998676300048828,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    },
+    {
+      "start": 2,
+      "target": 0,
+      "payload_kg": 0.0,
+      "position_m": [
+        6.807561294408515e-05,
+        -0.0012277825735509396,
+        0.0
+      ],
+      "state": "COMPLETED",
+      "events": [
+        "takeoff",
+        "hover_stable",
+        "waypoint_0_reached",
+        "landing",
+        "landed",
+        "disarmed",
+        "motors_stopped"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "action": "WEIGH",
+      "pad": 1,
+      "station": "C",
+      "time_s": 15.399999999999984,
+      "measured_kg": 0.35,
+      "dimensions_cm": [
+        20.0,
+        10.0,
+        7.0
+      ]
+    },
+    {
+      "action": "PICKUP",
+      "pad": 1,
+      "time_s": 15.399999999999984,
+      "payload_after_kg": 0.35
+    },
+    {
+      "action": "DELIVERY",
+      "pad": 2,
+      "time_s": 30.419999999999707,
+      "payload_after_kg": 0.0
+    }
+  ],
+  "samples": 2290,
+  "flight_energy_wh": 2.4606385399250525,
+  "dynamics": "Isaac PhysX",
+  "viewer": "Isaac Sim"
+}

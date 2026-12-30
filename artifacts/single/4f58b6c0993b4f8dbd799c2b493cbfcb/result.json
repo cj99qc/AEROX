@@ -1,0 +1,100 @@
+{
+  "label": "SIMULATION RESULTS",
+  "success": true,
+  "state": "COMPLETED",
+  "payload_kg": 0.2,
+  "return_payload_kg": 0.0,
+  "environment": {
+    "steady_crosswind_m_s": [
+      0.0,
+      0.0
+    ],
+    "blocked_destination": false,
+    "gust_abort_at_s": null,
+    "gust_plant_impulse_simulated": false
+  },
+  "energy_estimate_wh": 3.262636232989313,
+  "outbound": {
+    "phase": "COMPLETED",
+    "position_m": [
+      5.999945640563965,
+      -0.0006111374823376536,
+      0.0
+    ],
+    "velocity_m_s": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "elapsed_s": 15.499999999999986,
+    "reached_waypoints": 1,
+    "events": [
+      "takeoff",
+      "hover_stable",
+      "waypoint_0_reached",
+      "landing",
+      "landed",
+      "disarmed",
+      "motors_stopped"
+    ],
+    "reason": "waypoint mission completed",
+    "max_tilt_rad": 0.20327678743902333,
+    "peak_rotor_rad_s": 730.8220808644323,
+    "energy_proxy_s": 23.79885632727583
+  },
+  "return_leg": {
+    "phase": "COMPLETED",
+    "position_m": [
+      -0.0003468509530648589,
+      0.0015969648957252502,
+      0.0
+    ],
+    "velocity_m_s": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "elapsed_s": 15.499999999999986,
+    "reached_waypoints": 1,
+    "events": [
+      "takeoff",
+      "hover_stable",
+      "waypoint_0_reached",
+      "landing",
+      "landed",
+      "disarmed",
+      "motors_stopped"
+    ],
+    "reason": "waypoint mission completed",
+    "max_tilt_rad": 0.20163024151562733,
+    "peak_rotor_rad_s": 693.2500172197363,
+    "energy_proxy_s": 21.41456943398949
+  },
+  "events": [
+    "payload_validated",
+    "energy_reserve_checked",
+    "outbound:takeoff",
+    "outbound:hover_stable",
+    "outbound:waypoint_0_reached",
+    "outbound:landing",
+    "outbound:landed",
+    "outbound:disarmed",
+    "outbound:motors_stopped",
+    "parcel_removed_confirmed",
+    "compartment_relocked",
+    "return:takeoff",
+    "return:hover_stable",
+    "return:waypoint_0_reached",
+    "return:landing",
+    "return:landed",
+    "return:disarmed",
+    "return:motors_stopped",
+    "hub_touchdown_disarmed",
+    "mission_completed"
+  ],
+  "reason": "loaded delivery and empty return completed",
+  "samples": 1550,
+  "flight_energy_wh": 1.6501047118411012,
+  "dynamics": "Isaac PhysX",
+  "viewer": "Isaac Sim"
+}
