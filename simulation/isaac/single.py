@@ -37,7 +37,7 @@ def parse_route(text):
         raise argparse.ArgumentTypeError("route must be x,y;x,y starting at 0,0 with at least two pads 1.6 m apart inside +/-20m")
 
 
-def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,5.), inventory=True, preview=False, urban=None):
+def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,5.), inventory=True, preview=False, urban=None, live_map=False):
     import omni.usd
     from isaacsim.core.utils.viewports import set_camera_view
     from pxr import Gf, UsdGeom, UsdLux
@@ -74,7 +74,8 @@ def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,
         move.Set(Gf.Vec3d(*home, 0))
     white = (.95,.97,1.)
     # Guide lines on the ground make sideways travel visible in the chase view.
-    for i, ((x,y), (u,v)) in enumerate(zip(route, route[1:]+route[:1])):
+    segments = zip(route, route[1:]+route[:1]) if not live_map else ()
+    for i, ((x,y), (u,v)) in enumerate(segments):
         length = math.hypot(u-x, v-y)
         angle = math.degrees(math.atan2(v-y, u-x))
         for k in range(1, int(length/.45)):
@@ -278,9 +279,20 @@ def run(args, folder, stream, display):
             display.overview()
         pilot = None
         server = None
+        rig = slam = voxel = None
+        estimates = []
+        from aerox_core.simulation.voxel_map import LocalVoxelMap
+        voxel = LocalVoxelMap(resolution=.5)
         if args.pilot:
             from .commands import Pilot
-            pilot = Pilot(route, args.block)
+            from aerox_core.simulation.local_map import scan
+            if args.slam:
+                from aerox_core.simulation.scan_slam import ScanSlam
+                if display:
+                    from .depth_scan import DepthRig
+                    rig = DepthRig()
+                slam = ScanSlam(route[0], args.block.seed, "Isaac RTX depth" if rig else "CPU rays")
+            pilot = Pilot(route, slam)
             pad = (*route[0], 0.)
             pilot.publish(0., pad, 0.)
             server = pilot.serve()
@@ -288,7 +300,30 @@ def run(args, folder, stream, display):
         def sample_update(sample):
             emit("urban", sample)
             if pilot:
-                pilot.publish(sample.time_s, sample.state.position_m, math.hypot(*sample.state.velocity_m_s))
+                stamp = pilot.map.stamp
+                pose = sample.state.position_m
+                t = sample.time_s
+                if slam:
+                    slam.predict(t, sample.state.velocity_m_s)
+                    if rig:
+                        # Isaac updates the USD actors on even telemetry frames.
+                        frame = rig.capture(t, pose) if seq % 2 == 0 else None
+                        readings = frame[:2] if frame else None
+                    elif pose[2] >= 4.1 and (stamp is None or t-stamp >= .2-1e-8):
+                        readings = scan(args.block, t, pose)
+                    else:
+                        readings = None
+                    if readings is not None:
+                        slam.observe(t, pose[2], *readings)
+                        if rig:
+                            voxel.integrate_enu((*slam.xy, pose[2]), frame[2])
+                            pilot.voxel = voxel.slice(pose[2])
+                        estimates.append(dict(time_s=t, **slam.info(),
+                                              xy_error_m=math.dist(slam.xy, pose[:2])))
+                    pose = (*slam.xy, pose[2])
+                elif stamp is None or t-stamp >= .2-1e-8:
+                    pilot.map.update(t, pose, *scan(args.block, t, pose))
+                pilot.publish(t, pose, math.hypot(*sample.state.velocity_m_s))
                 if not display or args.headless:
                     time.sleep(max(0., started + sample.time_s - time.monotonic()))
 
@@ -305,11 +340,21 @@ def run(args, folder, stream, display):
                                       live_target=pilot.guide if pilot else None)
             if pilot:
                 result["commands"] = pilot.events
-                result["navigation"] = "interactive"
+                result["navigation"] = "live local occupancy"
+                result["local_map"] = pilot.map.snapshot()
+                if slam:
+                    result["localization"] = slam.info()
+                    result["localization_trace"] = estimates
+                    result["voxel_map"] = dict(resolution_m=voxel.resolution,
+                        free_voxels=len(voxel.free), occupied_voxels=len(voxel.occupied),
+                        frames=voxel.frames, truncated=voxel.truncated)
+                    result["final_xy_error_m"] = math.dist(slam.xy, result["flight"].position_m[:2])
         finally:
             if server:
                 server.shutdown()
                 server.server_close()
+            if rig:
+                rig.close()
         flight = result.pop("flight")
         gap = result["minimum_obstacle_clearance_m"]
         success = (flight.phase == FlightPhase.COMPLETED and result["contact_incidents"] == 0
@@ -434,11 +479,16 @@ def main():
     parser.add_argument("--blocked", action="store_true")
     parser.add_argument("--route", type=parse_route, default=LOCATIONS,
                         help="ordered x,y stops in metres, for example 0,0;6,0;5,4;0,6")
+    parser.add_argument("--slam", action="store_true", help="pilot with scan matching and Isaac RTX depth (CPU uses simulated rays)")
     parser.add_argument("--pilot", action="store_true", help="interactive urban command panel")
     parser.add_argument("--urban", action="store_true", help="planned Ottawa-inspired flight loop")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--hybrid", action="store_true", help="train and use urban Q residual")
     args = parser.parse_args()
+    if args.slam:
+        args.pilot = True
+        if args.hybrid:
+            parser.error("SLAM requires conventional tracking. The hybrid uses a separate synthetic sensor.")
     if args.pilot:
         args.urban = True
     args.block = None
@@ -448,7 +498,8 @@ def main():
             parser.error("--urban uses its own CPU route and empty aircraft")
         from aerox_core.simulation.urban import make_ottawa_block, _planned_route, train_urban_6dof_policy
         args.block = make_ottawa_block(17 if args.seed is None else args.seed)
-        args.route = _planned_route(args.block)[:-1]
+        args.route = (((-12.,-5.), *args.block.route_m[1:-1]) if args.pilot
+                      else _planned_route(args.block)[:-1])
         args.payload = 0.
         args.policy = None
         if args.hybrid:
@@ -485,7 +536,12 @@ def main():
             if not wait_for_mission(app, args, scene):
                 return 0
         with (folder / "telemetry.jsonl").open("w") as stream:
-            return run(args, folder, stream, scene(app, args.headless, args.route, args.payload > 0, folder if args.camera else None, args.package_cm, args.inventory, urban=args.block) if app else None)
+            return run(args, folder, stream, scene(app, args.headless, args.route, args.payload > 0, folder if args.camera else None, args.package_cm, args.inventory, urban=args.block, live_map=args.pilot) if app else None)
+    except Exception:
+        import traceback
+        (folder / "error.log").write_text(traceback.format_exc())
+        print("Simulation error log", folder / "error.log", flush=True)
+        raise
     finally:
         if args.ros_stream:
             args.ros_stream.close()

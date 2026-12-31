@@ -9,7 +9,9 @@ strong,#mode{color:#80eed3}#send{background:#70efd2;color:#082127;font-weight:bo
 </style>
 <header>AEROX / D1 <small>OTTAWA · SIMULATION</small></header>
 <article><h2 id="mode">Connecting…</h2><strong id="stats"></strong>
-<canvas width="680" height="290" id="map"></canvas>
+<canvas width="680" height="480" id="map"></canvas>
+<p id="source"></p><strong id="mapping">Waiting for scan</strong>
+<p>Dark · unknown &nbsp; Teal · free space &nbsp; Coral · obstacles &nbsp; Rust · buffer &nbsp; Gold · street echoes<br>Click inside the map to select a goal. Press Send to fly.<br>Mint · proposed path &nbsp; Numbers · destinations</p>
 <div id="ack"></div></article>
 <form id="form"><input id="task" aria-label="Command" placeholder="Move north 2 metres" autocomplete="off"><button type="button" id="mic">Speak</button><button type="button" id="ai" hidden>Interpret</button><button id="send">Send</button></form>
 <p id="msg">Review spoken commands before sending.</p>
@@ -37,7 +39,16 @@ el('mic').onclick=()=>{
  const s=new Speech();s.lang='en-CA';s.onresult=e=>{task.value=e.results[0][0].transcript;msg.textContent='Review transcript and press Send'}
  s.onerror=e=>msg.textContent='Microphone · '+e.error;s.start();msg.textContent='Listening…'
 }
-function point([x,y]){return [340+19*x,164-12*y]}
+function point([x,y]){return [340+20*x,270-20*y]}
+el('map').style.cursor='crosshair'
+el('map').onclick=e=>{
+ const r=el('map').getBoundingClientRect()
+ const x=Math.round(((e.clientX-r.left)*680/r.width-340)/10)/2
+ const y=Math.round((270-(e.clientY-r.top)*480/r.height)/10)/2
+ if(x < -14 || x > 14 || y < -9 || y > 12){msg.textContent='Choose a point inside the border';return}
+ task.value='go to '+x+','+y
+ msg.textContent='Selected '+x+' m east, '+y+' m north · press Send'
+}
 let lastAck=""
 async function poll(){
  try{
@@ -47,11 +58,28 @@ async function poll(){
  speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(d.message))}
  lastAck=d.message
  el('stats').textContent=d.time.toFixed(1)+' s   /   '+d.position[2].toFixed(2)+' m altitude   /   '+d.speed.toFixed(2)+' m/s'
- ctx.clearRect(0,0,680,290);ctx.beginPath();ctx.strokeStyle='#638794'
- for(const p of d.route)ctx.lineTo(...point(p));ctx.closePath();ctx.stroke()
+ const l=d.localization
+ el('source').textContent=l ? l.source+' · '+l.tracking+' · '+l.matches+' matches · '+l.scans+' scans' : 'CPU rays · simulator position'
+ const m=d.mapping
+ el('mapping').textContent=m.reason+'  /  '+m.replans+' plans  /  '+(m.stamp===null?'waiting':m.stamp.toFixed(1)+' s scan')
+ ctx.fillStyle='#07151c';ctx.fillRect(0,0,680,480)
+ for(const [cells,color] of [[m.free,'#194347'],[m.blocked,'#713c38'],[m.hits,'#ff7e70'],[m.street,'#efb14d']]){
+   ctx.fillStyle=color
+   for(const [i,j] of cells)ctx.fillRect(55+i*10,445-j*10,9,9)
+ }
+ ctx.strokeStyle='#71979c';ctx.lineWidth=1;ctx.strokeRect(55,25,570,430)
+ if(d.voxel){
+   const scale=20*d.voxel.resolution_m
+   ctx.fillStyle='#246d7a';for(const [i,j] of d.voxel.free)ctx.fillRect(340+i*scale,270-(j+1)*scale,scale-1,scale-1)
+   ctx.fillStyle='#ff715e';for(const [i,j] of d.voxel.occupied)ctx.fillRect(340+i*scale,270-(j+1)*scale,scale-1,scale-1)
+ }
+ ctx.lineWidth=3;ctx.strokeStyle='#71eacd';ctx.beginPath();ctx.moveTo(...point(d.position))
+ for(const xy of m.path)ctx.lineTo(...point(xy))
+ ctx.stroke()
+ ctx.fillStyle='#93aeba';ctx.font='15px system-ui';ctx.fillText('N ↑',12,25)
  ctx.font='18px system-ui';ctx.fillStyle='#ffce86'
  d.route.forEach((p,i)=>{let [x,y]=point(p);ctx.fillText(i||'Home',x+8,y-6)})
- if(d.target.length){ctx.beginPath();ctx.strokeStyle='#71eacd';ctx.moveTo(...point(d.position));ctx.lineTo(...point(d.target[0]));ctx.stroke()}
+ if(d.target.length){ctx.beginPath();ctx.arc(...point(d.target[0]),11,0,7);ctx.stroke()}
  ctx.beginPath();ctx.arc(...point(d.position),7,0,7);ctx.fillStyle='#71eacd';ctx.fill()
  }catch{el('mode').textContent='Session offline'}
  setTimeout(poll,300)

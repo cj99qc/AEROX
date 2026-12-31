@@ -199,3 +199,31 @@ Added --pilot browser controls, voice transcription and optional speech
 feedback, a local Ollama suggestion endpoint, and a live waypoint callback
 for the urban loop. No local model weights or Ollama executable found.
 Interactive controls, voice, model and flight behavior have not been tested.
+
+## Pilot local mapping
+
+Pilot mode now starts without tree coordinates or precomputed bypasses.
+Simulated range scans feed an occupancy grid, buffered A* replanning and
+a clickable browser map. Street echoes are display only. Exact pose is
+assumed. CPU and Isaac interactive behavior have not been verified.
+
+## Experimental depth and planar SLAM
+
+Added --slam to the pilot with four Isaac depth render products, a CPU
+ray option, velocity prediction and bounded scan-to-map XY registration.
+Map and live guidance use the pose estimate. Status and result records
+include tracking diagnostics. Heading and altitude are assumed known.
+Inspected the installed Isaac 5.1 Replicator interfaces. No NVIDIA device
+is visible here. Neither launch path has been runtime verified.
+
+## First RTX capture fix
+
+Run 5b47391ff5c7426fab6fecf7d76d634b ended at 4.44 s on the first eligible
+capture tick. Repaired cloud initialization, optical-axis projection, ENU
+orientation, estimated-pose fusion and pilot overlay scale. Count one
+panorama per update. Python exceptions now write error.log in the run folder.
+Three mock panoramas integrated, 17 navigation and camera tests passed,
+and an in-process CPU seed 17 SLAM circuit completed in 61.38 simulated
+seconds with zero contacts. Browser sockets and real RTX were unavailable.
+Full core suite rerun before push: `python3 -B -m unittest discover -s tests -v`
+— 252 tests passed in 57.704 seconds.

@@ -20,6 +20,12 @@ ALIASES = {"takeoff":"take off", "launch":"take off", "stop":"hover", "pause":"h
 def parse(text):
     text = " ".join(text.lower().strip(" .!?").split())
     text = ALIASES.get(text, text)
+    coordinates = re.fullmatch(r"go to (-?\d+(?:\.\d+)?), *(-?\d+(?:\.\d+)?)", text)
+    if coordinates:
+        x,y = map(float, coordinates.groups())
+        if not (-14 <= x <= 14 and -9 <= y <= 12):
+            raise ValueError("Select a point inside the marked map bounds")
+        return f"go to {x},{y}"
     if text in ("take off", "start route", "hover", "resume", "return home"):
         return text
     match = re.fullmatch(r"(?:go|fly|move) to (?:waypoint |marker )?([1-9])", text)
@@ -49,10 +55,14 @@ def interpret(text, model):
 
 
 class Pilot:
-    def __init__(self, route, scene):
+    def __init__(self, route, slam=None):
+        from aerox_core.simulation.local_map import LocalMap
         self.route = route
         self.home = (*route[0], 4.6)
-        self.trees = [o for o in scene.obstacles if o.kind == "tree"]
+        self.voxel = None
+        self.slam = slam
+        self.map = slam.grid if slam else LocalMap()
+        self.map_view = self.map.snapshot()
         self.inbox = Queue(maxsize=1)
         self.pending = []
         self.saved = []
@@ -64,7 +74,11 @@ class Pilot:
         self.events = []
 
     def publish(self, t, pos, speed):
-        self.state = dict(mode=self.mode, message=self.message, position=pos, speed=speed,
+        if (self.map_view["stamp"] != self.map.stamp
+                or self.map_view["reason"] != self.map.reason
+                or self.map_view["replans"] != self.map.replans):
+            self.map_view = self.map.snapshot()
+        self.state = dict(localization=self.slam.info() if self.slam else None, mapping=self.map_view, voxel=self.voxel, mode=self.mode, message=self.message, position=pos, speed=speed,
                           time=t, route=self.route, model=self.model, target=self.pending[:1])
 
     def poll(self, t, pos):
@@ -103,6 +117,9 @@ class Pilot:
             goals, land = [(*xy,4.6) for xy in self.route[1:]] + [self.home], True
         elif command == "return home":
             goals, land = [self.home], True
+        elif command.startswith("go to ") and "," in command:
+            x,y = map(float, command[6:].split(","))
+            goals, land = [(x,y,4.6)], False
         elif command.startswith("go to "):
             index = int(command.split()[-1])
             if index >= len(self.route):
@@ -114,34 +131,36 @@ class Pilot:
             if not (-14 <= dest[0] <= 14 and -9 <= dest[1] <= 12 and 4.3 <= dest[2] <= 10.5):
                 raise ValueError("Outside demo bounds. Use return home to land.")
             goals, land = [dest], False
-        # For a blocked straight segment, climb above known trees before crossing.
-        plan = []
-        start = pos
-        for goal in goals:
-            dx,dy = goal[0]-start[0], goal[1]-start[1]
-            blocked = False
-            for tree in self.trees:
-                x,y = tree.path_start_m
-                radius = tree.radius_m + .8
-                if goal[2] < 10 and math.dist(goal[:2], (x,y)) < radius:
-                    raise ValueError("Destination too close to a tree")
-                f = min(1., max(0., ((x-start[0])*dx+(y-start[1])*dy)/max(1e-9,dx*dx+dy*dy)))
-                if math.hypot(start[0]+f*dx-x,start[1]+f*dy-y) < radius:
-                    blocked = True
-            if blocked and min(start[2],goal[2]) < 10:
-                plan.extend([(*start[:2],10.), (*goal[:2],10.)])
-            plan.append(goal)
-            start = goal
+        self.map.path = []
+        self.map.anchor = None
         if command in ("resume","start route","return home"):
             self.saved = []
         elif self.pending and not self.saved:
             self.saved = (self.pending, self.landing)
-        self.pending, self.landing = plan, land
+        self.pending, self.landing = goals, land
         if self.mode != "Climbing":
             self.mode = "Returning" if command == "return home" else "Navigating"
 
     def guide(self, t, state):
-        pos = state.position_m
+        if not self.slam:
+            return self._target(t, state.position_m, state.velocity_m_s)
+        estimate = (*self.slam.xy, state.position_m[2])
+        if self.map.stamp is None or t-self.map.stamp > .35:
+            self.map.reason = "Depth unavailable · holding"
+            self.map.path = []
+            self.slam.status = "No fresh depth"
+            if self.map.anchor is None:
+                self.map.anchor = estimate
+            goal = self.map.anchor
+        else:
+            goal = self._target(t, estimate, state.velocity_m_s)
+        if goal is None:
+            return None
+        # Convert the estimated position error to the existing plant's reference.
+        return tuple(actual + (target - estimated) for actual, target, estimated
+                     in zip(state.position_m, goal, estimate))
+
+    def _target(self, t, pos, velocity):
         if self.mode == "Climbing":
             self.mode = "Navigating" if self.pending else "Holding"
         if t >= 240 and self.mode != "Auto return":
@@ -150,10 +169,12 @@ class Pilot:
             self.message = "Session time limit · returning home"
         if t < 240:
             self.poll(t, pos)
-        if self.pending and math.dist(pos,self.pending[0]) < .16 and math.hypot(*state.velocity_m_s) < .12:
+        if self.pending and math.dist(pos,self.pending[0]) < .16 and math.hypot(*velocity) < .12:
             self.anchor = self.pending.pop(0)
         if self.pending:
-            return self.pending[0]
+            return self.map.target(t, pos, self.pending[0])
+        self.map.path = []
+        self.map.reason = "Monitoring"
         if self.landing:
             self.mode = "Landing"
             return None

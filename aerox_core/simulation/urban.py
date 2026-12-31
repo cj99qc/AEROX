@@ -339,9 +339,12 @@ def trained_velocity_residual(scenario, q, *, training_rng=None, alpha=.18, gamm
 def run_urban_flight(scenario, q, *, altitude_m=None, training_rng=None, epsilon=0.,
                      planned=True, on_sample=None, live_target=None):
     from aerox_core.flight import NavigationConfig, Waypoint, run_flight
-    points = _planned_route(scenario) if planned else ((0., 0.), *scenario.route_m[1:])
+    if live_target:
+        points = ((-12.,-5.), *scenario.route_m[1:-1], (-12.,-5.))
+    else:
+        points = _planned_route(scenario) if planned else ((0., 0.), *scenario.route_m[1:])
     height = altitude_m if altitude_m is not None else (4.6 if planned else 1.5)
-    route = tuple(Waypoint((*xy, height), acceptance_radius_m=.8) for xy in points[1:])
+    route = () if live_target else tuple(Waypoint((*xy, height), acceptance_radius_m=.8) for xy in points[1:])
     residual = trained_velocity_residual(scenario, q, training_rng=training_rng,
         epsilon=epsilon) if q is not None else None
     clearance = math.inf

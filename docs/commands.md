@@ -256,15 +256,14 @@ Success requires completion, no contact and at least 0.5 m clearance.
 Run `bash scripts/isaac.sh single --pilot` and open the printed
 http://127.0.0.1 port in a browser on the same computer. For CPU only,
 run `bash scripts/isaac.sh single --cpu --pilot`. The server exits after
-landing. Keep the terminal open. The map shows the reference loop, with
-a line to the current target. The command history is saved in result.json.
+landing. Keep the terminal open. The live map starts empty and fills after takeoff. Click a point inside the border and press Send, or type `go to 6,2` for east 6 m and north 2 m at 4.6 m altitude. The command history is saved in result.json.
 
 Use Start route for a complete circuit and landing, or Take off to hold
 at 4.6 m. After the climb, try Hover, Move north 2 metres, Go to marker 2,
 Resume, or Return home. Resume restores a paused route. Relative movement
 uses the fixed east-facing heading. Forward is east and left is north.
 Commands are limited to 10 m per move, altitude 4.3–10.5 m, east ±14 m,
-north −9 to 12 m. A route crossing a mapped tree may climb to 10 m.
+north −9 to 12 m. The pilot replans around observed obstructions at cruise height.
 The demo returns automatically at 240 simulation seconds. Land means
 return to the home pad. Interactive navigation is an empty aircraft
 simulation. The earlier fixed-route gate results do not cover manual paths.
@@ -276,3 +275,61 @@ with an existing Ollama model, set AEROX_OLLAMA_MODEL to its installed tag
 before launching, e.g. `AEROX_OLLAMA_MODEL=qwen2.5:0.5b bash scripts/isaac.sh single --pilot`.
 Interpret contacts the loopback Ollama server on port 11434 and fills
 one supported command for review. Direct commands work without Ollama.
+
+
+### Pilot local map
+
+The pilot receives home and three destination coordinates. Start route visits
+those goals in order. Individual moves, marker commands and return home
+also use the live map. The noninteractive benchmark uses its original planner.
+
+A simulated 360 degree scanner samples the analytic scenario every 0.2 s,
+with 180 rays and an 8 m limit. It assumes exact ENU localization and
+horizontal obstacle footprints at street and cruise levels. Decorative USD
+geometry and objects inserted manually in Isaac are invisible to this sensor.
+The upper layer retains static returns for the session. Gold street echoes
+refresh on each scan and do not block cruise. This is simulated mapping
+with known pose. It does not estimate pose from camera images.
+
+The map uses 0.5 m cells. The planner buffers upper returns by 1.5 m and
+uses A* when a direct segment is blocked. Future path segments may cross
+unknown areas. Each commanded segment is limited to 5 m of observed free
+space. If scans age past 0.35 s, the goal is blocked or no corridor is
+visible, the controller targets a hold. Choose another point if blocked.
+The map and replan count are saved in result.json. Previous benchmark
+clearance results apply only to the scripted route.
+
+### Pilot with depth scan matching
+
+From AEROX-master, choose one mode.
+
+- `bash scripts/isaac.sh single --slam` opens Isaac and the interactive pilot with RTX depth.
+- `bash scripts/isaac.sh single --cpu --slam` runs the same estimator with analytical CPU rays.
+- `bash scripts/isaac.sh single --pilot` uses the original simulator pose and CPU rays.
+
+Open the printed local address and select Take off. Scanning starts at 4.1 m.
+After the climb, the panel shows the source, scan count, matches and tracking
+state. Select a goal or Start route. The first scan initializes the map.
+Velocity only means there were fewer than four nearby reference points.
+No fresh depth pauses waypoint guidance until scans resume. The CPU flight
+still has a 360 s timeout. RTX mode requires working GPU rendering and
+does not switch to CPU rays if rendering fails. Hybrid RL is unavailable
+in this mode.
+
+Four stabilized 96 x 64 USD cameras face the cardinal directions. Replicator
+captures optical depth at 5 Hz of simulation time. The central four rows
+supply horizontal obstacle measurements up to 8 m. Lower rows supply street
+echoes for display. USD objects must intersect the visible slice to affect
+planning. Synchronous rendering may slow the simulation. A missing depth
+product or invalid frame skips the entire scan.
+
+The planar estimator starts at the known hub, integrates simulated ENU
+velocity with 0.035 m/s Gaussian noise per axis and uses scan-to-map
+translation corrections capped at 3 cm per axis per scan. It assumes
+known heading and height. Static hits persist across the session, so moving
+objects at cruise height can leave obsolete obstacles. There is no loop
+closure, full 3D reconstruction or independent attitude estimation.
+The low-level controller, touchdown checks, rendering and telemetry still
+use simulator state. The estimated XY drives the pilot map and waypoint
+errors. Inspect localization_trace and final_xy_error_m in result.json
+for tracking and drift relative to simulator truth.
