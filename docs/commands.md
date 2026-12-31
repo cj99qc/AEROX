@@ -9,6 +9,29 @@ python3 -B -m aerox_core.evidence.stage_b_report --output artifacts/stage_b
 
 The Stage A and Stage B evidence commands each write JSON and a SHA-256 manifest. Reports label generated measurements `SIMULATION RESULTS` and identify runtime criteria they do not demonstrate. Stage A now includes a 0.35 kg crosswind loaded delivery/empty return plus blocked-pad and injected gust-monitor safe-return traces. Stage B records six passing CPU software checks; its concurrent runtime separation criterion remains incomplete.
 
+### Urban single-drone navigation prototype
+
+```bash
+python3 -B -m aerox_core.evidence.urban_demo --output artifacts/urban_demo --seeds 17 29 43
+python3 -B -m aerox_core.evidence.urban_demo --output artifacts/urban_demo --seeds 17 29 43 --live-training
+```
+
+This emits deterministic compact-block scenario descriptions and matched conventional 6-DOF, trained 6-DOF, exact-position reactive-oracle and trained tabular 2D results. Policy observations come from a 64x48 synthetic RGB obstacle renderer and 8-connected color-blob detector that keeps separate same-class objects, plus an aligned sparse synthetic depth image for range; noisy/delayed range and bearing and estimated class speed feed the policy. This is a lightweight perception prototype, not a trained vision model. The conventional controller clamps and flight interlocks remain active. The map is Ottawa-inspired illustrative geometry, not surveyed data. 6-DOF clearance uses synthetic obstacle volumes and ground-truth scoring; it is not flight validation. The 2D `collisions` field counts penetrating simulation steps; the 6-DOF field counts contact incidents.
+
+Add `--live-training` to print one flushed status line after each episode (episode count, training seed, contact incidents, route completion, minimum clearance and Q-table size). Evidence files are written after all training and held-out evaluation finishes.
+
+Reproduce the planned-route comparison with the following command.
+
+```bash
+python3 -B -m aerox_core.evidence.urban_demo --output artifacts/urban_planned --seeds 17 29 43 59 71 83 97 109 --live-training
+```
+
+The 6-DOF gates now assess a revised route. Both controllers use a simulated median pad (-12, -5), climb to 4.6 m before moving horizontally, and insert lateral bypasses around known trees within radius + 1.5 m of a direct leg. This heuristic assumes a static tree map and the default traffic lanes. It does not certify arbitrary routes. Each flight record includes the actual route and altitude. The legacy records retain the old origin (0, 0), destination (-12, -4) and 1.5 m cruise for comparison. The revised residual is trained on the planned route only. The 2D scores remain separate diagnostics.
+
+The 6-DOF policy samples at 10 Hz with two samples of delay and holds commands between updates. The camera looks along the goal direction and uses class speed priors. Its horizontal projection ignores altitude. Scoring uses a point aircraft and synthetic obstacle volumes. The full gate decision requires all three stage gates too.
+
+The shared Q policy now updates online during 6-DOF CPU flight episodes (two training episodes per stage by default). The staged curriculum runs one static obstacle, one moving person, then full traffic, with ten dedicated gate seeds after each stage. A gate passes when at least 90% of flights complete with zero contact incidents and at least 0.5 m minimum clearance; a failed stage gate stops progression. The report also runs a separate ten-seed full-traffic 6-DOF gate. Gate seeds are distinct from training and headline held-out seeds.
+
 The planner baselines are importable from `aerox_core.navigation_baselines`: `OccupancyGrid`, `astar`, `dijkstra`, and `FullReplanBaseline`. They benchmark synthetic 2D occupancy grids only. They do not implement D* Lite, RRT*, MPC, perception, or flight control.
 
 PX4 v1.16.0 source and build tools are isolated under `.local-deps/PX4-Autopilot` and `.venv-sitl`:
@@ -211,3 +234,45 @@ and 250 kg/m³ density. At E and F the drone leaves the parcel on the tray,
 displays a refusal, requests speech via Ubuntu spd-say in desktop mode,
 and flies directly back to A. RETURNED_EMPTY means successful recovery
 with delivery_refused true. A failed recovery is ABORTED.
+
+### Isaac urban navigation
+
+Run `bash scripts/isaac.sh single --urban --seed 17` for the desktop loop.
+Use the AEROX checkbox to switch between chase and forward views. Add
+`--headless` for USD updates without a window or place `--cpu` immediately
+after `single` to omit Isaac. Add `--hybrid` to train before launch and
+apply the bounded research residual if the stage gates pass. Its synthetic
+RGB/depth input is independent of the viewport. The default controller
+uses the planned route directly.
+
+This empty navigation loop flies over the orange markers and lands at home.
+The road, homes and paths are scenery. The analytic traffic and tree volumes
+drive clearance scoring. Motion follows simulation time. See route_xy_m in
+result.json for the actual bypasses and telemetry.jsonl for flight records.
+Success requires completion, no contact and at least 0.5 m clearance.
+
+### Interactive urban flight
+
+Run `bash scripts/isaac.sh single --pilot` and open the printed
+http://127.0.0.1 port in a browser on the same computer. For CPU only,
+run `bash scripts/isaac.sh single --cpu --pilot`. The server exits after
+landing. Keep the terminal open. The map shows the reference loop, with
+a line to the current target. The command history is saved in result.json.
+
+Use Start route for a complete circuit and landing, or Take off to hold
+at 4.6 m. After the climb, try Hover, Move north 2 metres, Go to marker 2,
+Resume, or Return home. Resume restores a paused route. Relative movement
+uses the fixed east-facing heading. Forward is east and left is north.
+Commands are limited to 10 m per move, altitude 4.3–10.5 m, east ±14 m,
+north −9 to 12 m. A route crossing a mapped tree may climb to 10 m.
+The demo returns automatically at 240 simulation seconds. Land means
+return to the home pad. Interactive navigation is an empty aircraft
+simulation. The earlier fixed-route gate results do not cover manual paths.
+
+Speak fills the field using browser speech recognition, which may use
+an external speech service. Review the words and press Send. Enable
+spoken acknowledgements for browser speech output. To interpret free text
+with an existing Ollama model, set AEROX_OLLAMA_MODEL to its installed tag
+before launching, e.g. `AEROX_OLLAMA_MODEL=qwen2.5:0.5b bash scripts/isaac.sh single --pilot`.
+Interpret contacts the loopback Ollama server on port 11434 and fills
+one supported command for review. Direct commands work without Ollama.

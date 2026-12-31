@@ -9,7 +9,8 @@ import unittest
 from zlib import decompress
 
 from aerox_core.contracts import CONTRACT_FIELDS, FAULT_BITS, BatteryState, CompartmentState
-from aerox_core.sensors.camera import RGBFrame, landing_observation, nadir_transform, observe_pad
+from aerox_core.sensors.camera import (RGBFrame, landing_observation, nadir_transform, observe_pad,
+    urban_front_frame, urban_front_depth, detect_urban_obstacles)
 from aerox_core.sensors.fusion import (
     Estimate, VerticalEstimator, VerticalState, buffered_samples,
     fuse_diagonal, predict_random_walk, synchronize_measurements,
@@ -182,6 +183,37 @@ class StreamTests(unittest.TestCase):
 
 
 class CameraTests(unittest.TestCase):
+    def test_urban_front_camera_detects_rendered_obstacle_class_and_range(self):
+        frame = urban_front_frame(((5.0, 0.0, "car"),))
+        detections = detect_urban_obstacles(frame)
+        self.assertEqual(len(detections), 1)
+        self.assertEqual(detections[0].kind, "car")
+        self.assertGreater(detections[0].range_m, 0)
+        self.assertAlmostEqual(detections[0].bearing_rad, 0.0, places=2)
+
+    def test_urban_front_camera_keeps_two_same_class_obstacles_separate(self):
+        frame = urban_front_frame(((4.0, -2.0, "car"), (7.0, 2.0, "car")))
+        detections = detect_urban_obstacles(frame)
+        cars = [d for d in detections if d.kind == "car"]
+        self.assertEqual(len(cars), 2)
+        self.assertLess(cars[0].bearing_rad, cars[1].bearing_rad)
+
+    def test_urban_camera_depth_overrides_blob_size_range_estimate(self):
+        objects = ((5.0, 0.0, "car"),)
+        rgb = urban_front_frame(objects)
+        detections = detect_urban_obstacles(rgb, urban_front_depth(objects))
+        self.assertAlmostEqual(detections[0].range_m, 5.0)
+        with self.assertRaises(ValueError):
+            detect_urban_obstacles(rgb, (1.0,))
+
+    def test_urban_camera_bearing_sign_tracks_lateral_position(self):
+        left = detect_urban_obstacles(urban_front_frame(((5.0, -1.0, "person"),)),
+                                      urban_front_depth(((5.0, -1.0, "person"),)))[0]
+        right = detect_urban_obstacles(urban_front_frame(((5.0, 1.0, "person"),)),
+                                       urban_front_depth(((5.0, 1.0, "person"),)))[0]
+        self.assertLess(left.bearing_rad, 0)
+        self.assertGreater(right.bearing_rad, 0)
+
     def test_noisy_projection_and_obstruction_are_pixel_based(self):
         obs = landing_observation(-0.28, 0.18, 2, timestamp=3)
         self.assertTrue(obs.valid)

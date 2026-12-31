@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import isfinite, pi
+from math import atan, isfinite, pi
 import random
 
 from aerox_core.geometry import StampedTransform, quaternion_from_yaw_pitch_roll
@@ -115,6 +115,88 @@ def front_frame(distance_m: float, speed_m_s: float, visibility: float,
                 *line[max(0, i - blur):i + blur + 1])) for i in range(WIDTH)]
         rows.append(b"".join(line))
     return RGBFrame(WIDTH, HEIGHT, b"".join(rows))
+
+
+@dataclass(frozen=True)
+class ObstacleDetection:
+    """Coarse front-camera detection in the camera's horizontal plane."""
+    range_m: float
+    bearing_rad: float
+    kind: str
+
+
+def urban_front_frame(objects: tuple[tuple[float, float, str], ...]) -> RGBFrame:
+    """Render compact colored obstacle blobs from (forward, lateral, kind).
+
+    This low-resolution synthetic renderer is for CPU algorithm development;
+    callers must not interpret it as a photorealistic camera model.
+    """
+    palette = {"person": (235, 30, 30), "car": (30, 70, 235), "tree": (30, 220, 50)}
+    pixels = [bytes((92, 126, 156))] * (WIDTH * HEIGHT)
+    for forward, lateral, kind in objects:
+        if kind not in palette or forward <= .1:
+            continue
+        u = round(WIDTH / 2 + FOCAL_PX * lateral / forward)
+        radius = max(1, min(12, round(FOCAL_PX * .45 / forward)))
+        v = HEIGHT // 2
+        color = bytes(palette[kind])
+        for row in range(max(0,v-radius),min(HEIGHT,v+radius+1)):
+            for col in range(max(0,u-radius),min(WIDTH,u+radius+1)):
+                if (col-u)**2 + (row-v)**2 <= radius*radius:
+                    pixels[row*WIDTH+col] = color
+    return RGBFrame(WIDTH, HEIGHT, b"".join(pixels))
+
+
+def urban_front_depth(objects: tuple[tuple[float, float, str], ...]) -> tuple[float | None, ...]:
+    """Render a sparse synthetic depth image aligned with ``urban_front_frame``."""
+    depth: list[float | None] = [None] * (WIDTH * HEIGHT)
+    for forward,lateral,kind in objects:
+        if kind not in {"person","car","tree"} or forward <= .1: continue
+        u=round(WIDTH/2+FOCAL_PX*lateral/forward)
+        radius=max(1,min(12,round(FOCAL_PX*.45/forward)))
+        v=HEIGHT//2
+        for row in range(max(0,v-radius),min(HEIGHT,v+radius+1)):
+            for col in range(max(0,u-radius),min(WIDTH,u+radius+1)):
+                if (col-u)**2+(row-v)**2<=radius*radius:
+                    index=row*WIDTH+col
+                    if depth[index] is None or forward<depth[index]: depth[index]=forward
+    return tuple(depth)
+
+
+def detect_urban_obstacles(frame: RGBFrame, depth_m: tuple[float | None, ...] | None = None
+                           ) -> tuple[ObstacleDetection, ...]:
+    """Find separate colored blobs and estimate range from aligned depth when available."""
+    if depth_m is not None and len(depth_m) != frame.width*frame.height:
+        raise ValueError("depth image dimensions must match RGB frame")
+    colors = {(235,30,30): "person", (30,70,235): "car", (30,220,50): "tree"}
+    labels={color:kind for color,kind in colors.items()}
+    mask={color:set() for color in colors}
+    for i in range(0,len(frame.rgb),3):
+        color=tuple(frame.rgb[i:i+3])
+        if color in mask:
+            mask[color].add(i//3)
+    output=[]
+    diameter={"person":.7,"car":2.4,"tree":1.6}
+    for color,remaining in mask.items():
+        kind=labels[color]
+        while remaining:
+            first=remaining.pop(); stack=[first]; cols=[]; pixels=[]
+            while stack:
+                index=stack.pop(); row,col=divmod(index,frame.width)
+                cols.append(col); pixels.append(index)
+                for rr in range(max(0,row-1),min(frame.height,row+2)):
+                    for cc in range(max(0,col-1),min(frame.width,col+2)):
+                        neighbor=rr*frame.width+cc
+                        if neighbor in remaining:
+                            remaining.remove(neighbor); stack.append(neighbor)
+            centre=sum(cols)/len(cols)
+            width=max(cols)-min(cols)+1
+            depths=[depth_m[index] for index in pixels if depth_m is not None and depth_m[index] is not None]
+            range_est=(sorted(depths)[len(depths)//2] if depths else FOCAL_PX*diameter[kind]/width)
+            bearing=atan((centre-frame.width/2)/FOCAL_PX)
+            output.append(ObstacleDetection(range_est,bearing,kind))
+    output.sort(key=lambda item:(item.range_m,item.kind,item.bearing_rad))
+    return tuple(output)
 
 
 def _cross_centre(histogram: list[int], perpendicular_peak: int) -> float | None:

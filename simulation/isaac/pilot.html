@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEROX · Flight desk</title>
+<style>
+body{background:#09151b;color:#eef6f8;font:16px system-ui;margin:5vh auto;padding:0 4vw;max-width:740px}
+header,section,form{display:flex;flex-wrap:wrap;gap:9px;align-items:center}header{justify-content:space-between;color:#60e6c5;letter-spacing:2px}
+article{background:#11252e;border:1px solid #29404a;padding:20px;border-radius:18px;margin:18px 0}
+button,input{font:inherit;border:0;border-radius:9px;padding:12px;color:inherit;background:#24404e}button{cursor:pointer}button:hover{background:#396574}input{flex:1;min-width:160px;background:#07151c}
+strong,#mode{color:#80eed3}#send{background:#70efd2;color:#082127;font-weight:bold}p{line-height:1.5;color:#b1cad4}#msg{color:#ffcc85}canvas{width:100%}
+</style>
+<header>AEROX / D1 <small>OTTAWA · SIMULATION</small></header>
+<article><h2 id="mode">Connecting…</h2><strong id="stats"></strong>
+<canvas width="680" height="290" id="map"></canvas>
+<div id="ack"></div></article>
+<form id="form"><input id="task" aria-label="Command" placeholder="Move north 2 metres" autocomplete="off"><button type="button" id="mic">Speak</button><button type="button" id="ai" hidden>Interpret</button><button id="send">Send</button></form>
+<p id="msg">Review spoken commands before sending.</p>
+<section id="buttons"></section>
+<p><label><input type="checkbox" style="min-width:auto" id="audio"> Speak acknowledgements</label></p>
+<p>Try “go to marker 2”, “forward 3 m”, “left 1 m”, “climb 2 m” or “down 1 m”. Forward is east and left is north. Altitude 4.3–10.5 m. Landing is at home. Automatic return after 240 simulation seconds.</p>
+<script>
+const el=id=>document.getElementById(id),task=el('task'),msg=el('msg'),ctx=el('map').getContext('2d')
+async function post(text,path='/command'){
+ try{
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(text)})
+ const d=await r.json()
+ if(d.suggestion){task.value=d.suggestion;msg.textContent='Model suggestion · review and press Send'}
+ else msg.textContent=d.message
+ }catch{msg.textContent='Connection unavailable'}
+}
+el('form').onsubmit=e=>{e.preventDefault();post(task.value)}
+el('ai').onclick=()=>post(task.value,'/interpret')
+for(const name of ['Take off','Start route','Hover','Resume','Return home']){
+ let b=document.createElement('button');b.textContent=name;b.onclick=()=>post(name);el('buttons').append(b)
+}
+el('mic').onclick=()=>{
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!Speech){msg.textContent='Speech unavailable in this browser. Type a command.';return}
+ const s=new Speech();s.lang='en-CA';s.onresult=e=>{task.value=e.results[0][0].transcript;msg.textContent='Review transcript and press Send'}
+ s.onerror=e=>msg.textContent='Microphone · '+e.error;s.start();msg.textContent='Listening…'
+}
+function point([x,y]){return [340+19*x,164-12*y]}
+let lastAck=""
+async function poll(){
+ try{
+ const d=await (await fetch('/state')).json()
+ el('mode').textContent=d.mode;el('ack').textContent=d.message;el('ai').hidden=!d.model
+ if(lastAck!==d.message && el('audio').checked && window.speechSynthesis){
+ speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(d.message))}
+ lastAck=d.message
+ el('stats').textContent=d.time.toFixed(1)+' s   /   '+d.position[2].toFixed(2)+' m altitude   /   '+d.speed.toFixed(2)+' m/s'
+ ctx.clearRect(0,0,680,290);ctx.beginPath();ctx.strokeStyle='#638794'
+ for(const p of d.route)ctx.lineTo(...point(p));ctx.closePath();ctx.stroke()
+ ctx.font='18px system-ui';ctx.fillStyle='#ffce86'
+ d.route.forEach((p,i)=>{let [x,y]=point(p);ctx.fillText(i||'Home',x+8,y-6)})
+ if(d.target.length){ctx.beginPath();ctx.strokeStyle='#71eacd';ctx.moveTo(...point(d.position));ctx.lineTo(...point(d.target[0]));ctx.stroke()}
+ ctx.beginPath();ctx.arc(...point(d.position),7,0,7);ctx.fillStyle='#71eacd';ctx.fill()
+ }catch{el('mode').textContent='Session offline'}
+ setTimeout(poll,300)
+}poll()
+</script>

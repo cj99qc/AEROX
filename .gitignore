@@ -28,3 +28,6 @@ ros2_ws/src/px4_msgs/
 *.db-shm
 *.db-journal
 
+
+# run artifacts
+artifacts/

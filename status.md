@@ -157,3 +157,45 @@ CPU runs accepted B, C, D, G and H and refused E and F. Headless PhysX
 run d5c5a3c5cb9f4b9a9d7d935ab1ec2363 landed at E, recorded 520 g, and
 returned to A with zero payload throughout. Native desktop notice and
 audible speech remain unverified. The scale is a simulated inventory reading.
+
+## Urban investor-demo foundation (2026-12-31)
+
+- [x] Added a seeded low-resource Ottawa-inspired block sketch with capped pedestrian, car and tree paths and route loop.
+- [x] Added matched conventional/reactive-hybrid 2D navigation scoring and deterministic JSON plus SHA-256 evidence command.
+- [x] Added tabular local-heading residual training with seeded Gaussian range/bearing/speed noise, two-step observation delay, 4% dropout, and held-out seed scoring; focused urban tests passed (3 tests).
+- [x] Added a bounded 0.25 m/s learned XY residual hook to waypoint phases of the CPU 6-DOF flight loop; invalid residuals fail closed. Urban evidence includes three held-out 6-DOF runs and GT-only clearance/contact scoring.
+- [x] Switched policy observation generation to a 64x48 synthetic front-camera RGB renderer and color-blob detector; 17 focused camera/navigation/urban tests passed.
+- [x] Added matched conventional 6-DOF CPU flight records beside trained-policy runs for held-out seeds 17/29/43; trained policy lowers contacts on two seeds and raises them on one, so outcome is mixed.
+- [x] Camera detector now separates 8-connected same-class obstacle blobs; focused camera tests (8) pass and evidence report regenerated.
+- [x] Added an aligned sparse synthetic depth image for camera-based range; nine camera tests pass. On current three seeds the trained policy has better minimum clearance but more contact incidents than conventional, so it does not yet improve overall avoidance.
+- [x] Corrected camera-bearing frame conversion and increased training penalties for contact/close clearance; 13 focused camera/urban tests pass. Updated 6-DOF results remain mixed (6/6/9 trained contacts vs 6/5/4 conventional on seeds 17/29/43).
+- [x] Corrected the learned residual adapter to offset the nominal controller reference, then evaluated eight held-out seeds. All runs completed; trained policy averaged 6.25 contact incidents vs 5.38 conventional, while mean minimum clearance improved from -0.67 m to -0.52 m. This is not an overall avoidance improvement.
+- [x] Added `--live-training` episode progress output (24 flushed updates per run) including seed, contact steps, route completion, path length and Q-state count; urban tests passed and live mode completed.
+- [x] Added separate 6-DOF curriculum-gate evaluation on seeds 301/307/313. Current policy fails all three (5/6/3 contacts and negative clearance), so report decision is `hold_stage`; urban tests passed.
+- [x] Increased 6-DOF training to two episodes per stage and ten gate seeds per stage with a 90% threshold. Stage 1 passed 10/10, stage 2 passed 9/10, stage 3 passed 0/10 and correctly held; separate full-traffic gate remains 0/10.
+- [x] Documented deterministic synchronous actor–learner process-pool design, curriculum gates, resource limits and acceptance criteria in `docs/learning/parallel_urban_rl_design.md`; process-pool implementation remains pending.
+- [x] Added focused unit cases for deterministic scene generation, bounded paths and report reproducibility.
+- [ ] Improve collision avoidance: the 6-DOF trained-policy runs completed but reported contact incidents and negative clearance on all three held-out seeds.
+- [ ] Replace synthetic color-blob detections with timestamped, richer camera/depth perception and compare on matched seeds; current 6-DOF run still reports contact incidents.
+- [ ] Connect scenario assets and overlays to Isaac single-drone runtime; no visual or phone-order workflow changes yet.
+- [ ] Profile the target host and tune visual/entity limits; this CPU scorer is not a rendering benchmark.
+
+## Planned urban route experiment
+
+The revised pad, climb and mapped tree bypasses changed the task. All three stage gates and the separate traffic gate passed 10/10 on this profile. Eight paired CPU scenarios completed without contacts for both planned controllers. Conventional averaged 64.68 s versus 65.34 s with RL. Original low-route contacts totaled 43 conventional and 41 with the revised residual. No independent RL advantage established. The camera now runs at 10 Hz with class priors and goal-relative bearings. Q updates use 3D clearance and the previous leg target. Evidence generated in artifacts/urban_planned in 22.98 s. Updated the previous fixed hold expectation for this profile. Unit suite not rerun.
+
+## Isaac urban loop
+
+Added --urban with seed selection, optional hybrid training, scripted traffic,
+trees, streets, houses, camera switching and telemetry. Seed 17 completed
+on CPU and headless Isaac (a13a9f522b264bd7acfb504672f7ea1c), zero analytic
+contacts and 0.80 m minimum clearance. Kit reported unavailable graphics
+and a read-only material cache. Desktop views and hybrid launch are unverified.
+This loop carries no parcel.
+
+## Interactive pilot
+
+Added --pilot browser controls, voice transcription and optional speech
+feedback, a local Ollama suggestion endpoint, and a live waypoint callback
+for the urban loop. No local model weights or Ollama executable found.
+Interactive controls, voice, model and flight behavior have not been tested.

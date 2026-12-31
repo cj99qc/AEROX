@@ -9,7 +9,7 @@ from typing import Callable
 from aerox_core.models.config import DEFAULT, positive
 from aerox_core.models.physics import QuadrotorState, step_quadrotor
 from aerox_core.safety.interlocks import SafetyState, evaluate_interlocks
-from .control import NavigationConfig, Vector, control, velocity_reference
+from .control import NavigationConfig, Vector, control, limit_xy, velocity_reference
 
 
 class FlightPhase(str, Enum):
@@ -71,6 +71,8 @@ def run_flight(
     plant_step: Callable = step_quadrotor,
     stop_requested: Callable[[float], bool] | None = None,
     abort_requested: Callable[[float, QuadrotorState], str | None] | None = None,
+    live_target: Callable[[float, QuadrotorState], Vector | None] | None = None,
+    velocity_residual: Callable[[float, QuadrotorState, Vector, Vector], Vector] | None = None,
 ) -> FlightResult:
     """Fly ordered ENU waypoints. Cancellation brakes above the current XY before descent.
 
@@ -142,7 +144,19 @@ def run_flight(
             if dwell >= cfg.hover_s:
                 events.append("hover_stable")
                 phase = FlightPhase.WAYPOINT
-        if phase == FlightPhase.WAYPOINT:
+        if phase == FlightPhase.WAYPOINT and live_target is not None:
+            requested = live_target(elapsed, state)
+            if requested is None:
+                if math.dist(pos[:2], origin_m[:2]) > .2 or not settled:
+                    return finish(FlightPhase.FAILED, "live landing outside home tolerance")
+                phase = FlightPhase.LANDING
+                target = origin_m
+                events.append("landing")
+            elif not inside(requested) or requested[2] <= 0:
+                return finish(FlightPhase.FAILED, "invalid live target")
+            else:
+                target = requested
+        elif phase == FlightPhase.WAYPOINT:
             if idx < len(waypoints):
                 waypoint = waypoints[idx]
                 target = waypoint.position_m
@@ -167,6 +181,15 @@ def run_flight(
                 target = solution
 
         ref = velocity_reference(pos, target, cfg, phase == FlightPhase.LANDING)
+        # Research policies may suggest a small waypoint-flight XY residual.
+        # The ordinary controller and its speed/tilt/mixer clamps remain in charge.
+        if velocity_residual is not None and phase == FlightPhase.WAYPOINT:
+            residual = velocity_residual(elapsed, state, target, ref)
+            if len(residual) != 3 or not all(math.isfinite(v) for v in residual):
+                return finish(FlightPhase.FAILED, "invalid learned velocity residual")
+            rx, ry = limit_xy(residual[0], residual[1], 0.25)
+            rz = max(-0.25, min(0.25, residual[2]))
+            ref = (ref[0] + rx, ref[1] + ry, ref[2] + rz)
         commands = control(state, params, cfg, ref, cfg.wind_m_s)
         try:
             state = plant_step(state, params, commands, dt, wind_m_s=cfg.wind_m_s)

@@ -37,7 +37,7 @@ def parse_route(text):
         raise argparse.ArgumentTypeError("route must be x,y;x,y starting at 0,0 with at least two pads 1.6 m apart inside +/-20m")
 
 
-def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,5.), inventory=True, preview=False):
+def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,5.), inventory=True, preview=False, urban=None):
     import omni.usd
     from isaacsim.core.utils.viewports import set_camera_view
     from pxr import Gf, UsdGeom, UsdLux
@@ -61,11 +61,17 @@ def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,
         cube.AddScaleOp().Set(Gf.Vec3f(*size))
         return cube
 
+    home = route[0]
     # Home is a visibly marked charging dock with a raised contact plate.
-    box("/HomeCharger/Base", (0,0,-.025), (1.18,.9,.035), (.04,.25,.32))
-    box("/HomeCharger/Plate", (0,0,-.005), (.72,.56,.012), (.04,.82,.68))
-    box("/HomeCharger/Coil", (0,0,.001), (.32,.32,.002), (.15,.92,.79))
+    box("/HomeCharger/Base", (*home,-.025), (1.18,.9,.035), (.04,.25,.32))
+    box("/HomeCharger/Plate", (*home,-.005), (.72,.56,.012), (.04,.82,.68))
+    box("/HomeCharger/Coil", (*home,.001), (.32,.32,.002), (.15,.92,.79))
     box("/Ground", (0, 0, -.06), (46, 46, .1), (.13, .16, .2))
+    animate = None
+    if urban:
+        from .urban import build_block
+        animate = build_block(stage, box, urban, headless)
+        move.Set(Gf.Vec3d(*home, 0))
     white = (.95,.97,1.)
     # Guide lines on the ground make sideways travel visible in the chase view.
     for i, ((x,y), (u,v)) in enumerate(zip(route, route[1:]+route[:1])):
@@ -73,10 +79,13 @@ def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,
         angle = math.degrees(math.atan2(v-y, u-x))
         for k in range(1, int(length/.45)):
             t = k*.45/length
-            box(f"/Line{i}_{k}", (x+t*(u-x), y+t*(v-y), -.007),
+            box(f"/Line{i}_{k}", (x+t*(u-x), y+t*(v-y), .003 if urban else -.007),
                 (.23,.055,.003), (.45,.61,.72), angle)
     parcels = {}
     for i, (x,y) in enumerate(route):
+        if urban and i:
+            box(f"/Beacon{i}", (x,y,.005), (.24,.24,.008), orange)
+            continue
         pickup = (len(route)-i) % 2 == 0
         color = orange if pickup else (0,.48,.5) if i else (.18,.36,.95)
         box(f"/Pad{i}", (x,y,-.005), (1.45,1.15,.01), color)
@@ -159,9 +168,11 @@ def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,
             angles[i] = (angles[i] + (-1)**(i+1)*speed*dt*57.29578) % 360
             blades[i].Set(angles[i])
         if record.sequence_number % 2 == 0:
+            camera_pose = animate(record, sample) if animate else None
             if not headless:
                 x, y, z = c.position
-                set_camera_view(eye=[x+.68, y-1.38, z+.46], target=[x,y,z+.1])
+                eye, aim = camera_pose or ([x+.68,y-1.38,z+.46], [x,y,z+.1])
+                set_camera_view(eye=eye, target=aim)
                 time.sleep(max(0, previous + 2*dt - time.monotonic()))
                 previous = time.monotonic()
             render()
@@ -189,6 +200,12 @@ def scene(app, headless, route, loaded, camera_folder=None, package_cm=(20.,10.,
             ui.Label(message, word_wrap=True)
         render()
 
+    def idle():
+        if not app.is_running():
+            raise RuntimeError("Isaac closed while docked")
+        render()
+
+    update.idle = idle
     update.notify = notify
     update.overview = overview
     update.cargo = None
@@ -254,6 +271,59 @@ def run(args, folder, stream, display):
     payload = 0.
     success = True
     reason = "Route completed"
+    if getattr(args, "urban", False):
+        from aerox_core.simulation.urban import run_urban_flight
+        job = Job("urban-loop", (*route[0],0.), (*route[1],0.), 0., 360. if args.pilot else 180., False)
+        if display:
+            display.overview()
+        pilot = None
+        server = None
+        if args.pilot:
+            from .commands import Pilot
+            pilot = Pilot(route, args.block)
+            pad = (*route[0], 0.)
+            pilot.publish(0., pad, 0.)
+            server = pilot.serve()
+
+        def sample_update(sample):
+            emit("urban", sample)
+            if pilot:
+                pilot.publish(sample.time_s, sample.state.position_m, math.hypot(*sample.state.velocity_m_s))
+                if not display or args.headless:
+                    time.sleep(max(0., started + sample.time_s - time.monotonic()))
+
+        try:
+            if pilot:
+                while pilot.mode == "Docked":
+                    pilot.poll(0., pilot.home)
+                    pilot.publish(0., pad, 0.)
+                    if display:
+                        display.idle()
+                    time.sleep(.04)
+            started = time.monotonic()
+            result = run_urban_flight(args.block, args.policy, on_sample=sample_update,
+                                      live_target=pilot.guide if pilot else None)
+            if pilot:
+                result["commands"] = pilot.events
+                result["navigation"] = "interactive"
+        finally:
+            if server:
+                server.shutdown()
+                server.server_close()
+        flight = result.pop("flight")
+        gap = result["minimum_obstacle_clearance_m"]
+        success = (flight.phase == FlightPhase.COMPLETED and result["contact_incidents"] == 0
+                   and gap is not None and gap >= .5)
+        result.update(label="SIMULATION RESULTS", success=success, state=flight.phase.value,
+                      reason=flight.reason, elapsed_s=flight.elapsed_s, samples=seq,
+                      flight_energy_wh=used, scenario=args.block.as_dict(),
+                      dynamics="AEROX CPU", viewer="Isaac Sim" if display else "none")
+        (folder / "result.json").write_text(json.dumps(result, indent=2))
+        print(f"{flight.phase.value} clearance={gap} m contacts={result['contact_incidents']} "
+              f"gate={'PASS' if success else 'FAIL'} {folder}", flush=True)
+        if display:
+            display.overview()
+        return 0 if success else 1
     stops = list(range(len(route))) + [0]
     def parcel(i):
         if args.inventory:
@@ -364,7 +434,30 @@ def main():
     parser.add_argument("--blocked", action="store_true")
     parser.add_argument("--route", type=parse_route, default=LOCATIONS,
                         help="ordered x,y stops in metres, for example 0,0;6,0;5,4;0,6")
+    parser.add_argument("--pilot", action="store_true", help="interactive urban command panel")
+    parser.add_argument("--urban", action="store_true", help="planned Ottawa-inspired flight loop")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--hybrid", action="store_true", help="train and use urban Q residual")
     args = parser.parse_args()
+    if args.pilot:
+        args.urban = True
+    args.block = None
+    if args.urban:
+        if (args.console or args.physx or args.blocked or args.route is not LOCATIONS
+                or args.package_cm is not None or args.payload is not None):
+            parser.error("--urban uses its own CPU route and empty aircraft")
+        from aerox_core.simulation.urban import make_ottawa_block, _planned_route, train_urban_6dof_policy
+        args.block = make_ottawa_block(17 if args.seed is None else args.seed)
+        args.route = _planned_route(args.block)[:-1]
+        args.payload = 0.
+        args.policy = None
+        if args.hybrid:
+            print("Training urban policy before Isaac startup", flush=True)
+            args.policy, training = train_urban_6dof_policy(progress_callback=lambda row: print(row, flush=True))
+            if not all(g["passed"] for g in training["stage_gates"]):
+                parser.error("urban curriculum held")
+    elif args.hybrid or args.seed is not None:
+        parser.error("--seed and --hybrid require --urban")
     if args.console and (args.cpu or args.headless):
         parser.error("The console needs the Isaac desktop window")
     if args.cpu and (args.physx or args.camera):
@@ -392,7 +485,7 @@ def main():
             if not wait_for_mission(app, args, scene):
                 return 0
         with (folder / "telemetry.jsonl").open("w") as stream:
-            return run(args, folder, stream, scene(app, args.headless, args.route, args.payload > 0, folder if args.camera else None, args.package_cm, args.inventory) if app else None)
+            return run(args, folder, stream, scene(app, args.headless, args.route, args.payload > 0, folder if args.camera else None, args.package_cm, args.inventory, urban=args.block) if app else None)
     finally:
         if args.ros_stream:
             args.ros_stream.close()
