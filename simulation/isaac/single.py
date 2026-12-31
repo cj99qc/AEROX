@@ -317,7 +317,7 @@ def run(args, folder, stream, display):
                         slam.observe(t, pose[2], *readings)
                         if rig:
                             voxel.integrate_enu((*slam.xy, pose[2]), frame[2])
-                            pilot.voxel = voxel.slice(pose[2])
+                            pilot.voxel = (voxel.resolution, voxel.frames, voxel.layers())
                         estimates.append(dict(time_s=t, **slam.info(),
                                               xy_error_m=math.dist(slam.xy, pose[:2])))
                     pose = (*slam.xy, pose[2])

@@ -7,6 +7,7 @@ from queue import Empty, Queue
 import re
 from threading import Thread
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen, Request
 
 MOVES = {"east": (1,0,0), "west": (-1,0,0), "north": (0,1,0), "south": (0,-1,0),
@@ -197,7 +198,24 @@ class Pilot:
                 self.wfile.write(json.dumps(data).encode() if isinstance(data,dict) else data)
 
             def do_GET(self):
-                self.reply(pilot.state if self.path == "/state" else page)
+                url = urlsplit(self.path)
+                if url.path != "/state":
+                    return self.reply(page)
+                state = pilot.state.copy()
+                snapshot = state.get("voxel")
+                if snapshot:
+                    resolution, frames, layers = snapshot
+                    try:
+                        height = float(parse_qs(url.query).get("height", [state["position"][2]])[0])
+                        if not 0 <= height <= 12:
+                            raise ValueError
+                    except ValueError:
+                        return self.send_error(400, "Invalid map height")
+                    layer = math.floor(height / resolution)
+                    cells = layers.get(layer, {"free": [], "occupied": []})
+                    state["voxel"] = dict(cells, z_m=layer*resolution,
+                                          resolution_m=resolution, frames=frames)
+                self.reply(state)
 
             def do_POST(self):
                 if (self.headers.get("Origin") != pilot.url or self.headers.get("Content-Type") != "application/json"):

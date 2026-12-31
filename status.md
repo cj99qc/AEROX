@@ -227,3 +227,9 @@ and an in-process CPU seed 17 SLAM circuit completed in 61.38 simulated
 seconds with zero contacts. Browser sockets and real RTX were unavailable.
 Full core suite rerun before push: `python3 -B -m unittest discover -s tests -v`
 — 252 tests passed in 57.704 seconds.
+
+## Pilot map height selection
+
+Added browser-specific RTX voxel layer selection and Follow drone.
+Each capture publishes a detached height index. The panel requests
+one layer per poll. Browser and GPU operation remain unverified.

@@ -6,9 +6,21 @@ header,section,form{display:flex;flex-wrap:wrap;gap:9px;align-items:center}heade
 article{background:#11252e;border:1px solid #29404a;padding:20px;border-radius:18px;margin:18px 0}
 button,input{font:inherit;border:0;border-radius:9px;padding:12px;color:inherit;background:#24404e}button{cursor:pointer}button:hover{background:#396574}input{flex:1;min-width:160px;background:#07151c}
 strong,#mode{color:#80eed3}#send{background:#70efd2;color:#082127;font-weight:bold}p{line-height:1.5;color:#b1cad4}#msg{color:#ffcc85}canvas{width:100%}
+#layers[hidden]{display:none}
+#layers{margin:16px 0;background:#091b24;border-radius:10px;padding:12px}
+#height{min-width:100px;accent-color:#70efd2;padding:0}
+#follow{min-width:auto;accent-color:#70efd2}
+#coverage{width:100%;color:#b1cad4;font-size:14px}
 </style>
 <header>AEROX / D1 <small>OTTAWA · SIMULATION</small></header>
 <article><h2 id="mode">Connecting…</h2><strong id="stats"></strong>
+<section id="layers" hidden>
+<label for="height">Map height</label>
+<input id="height" type="range" min="0" max="11.5" step="0.5" value="4.5">
+<output id="band" for="height">4.5–5.0 m</output>
+<label><input id="follow" type="checkbox" checked> Follow drone</label>
+<div id="coverage" aria-live="polite">Waiting for depth scans</div>
+</section>
 <canvas width="680" height="480" id="map"></canvas>
 <p id="source"></p><strong id="mapping">Waiting for scan</strong>
 <p>Dark · unknown &nbsp; Teal · free space &nbsp; Coral · obstacles &nbsp; Rust · buffer &nbsp; Gold · street echoes<br>Click inside the map to select a goal. Press Send to fly.<br>Mint · proposed path &nbsp; Numbers · destinations</p>
@@ -49,10 +61,29 @@ el('map').onclick=e=>{
  task.value='go to '+x+','+y
  msg.textContent='Selected '+x+' m east, '+y+' m north · press Send'
 }
+const slider=el('height'),follow=el('follow')
+function showBand(){
+ const z=Number(slider.value)
+ el('band').textContent=z.toFixed(1)+'–'+(z+.5).toFixed(1)+' m'
+}
+slider.oninput=()=>{follow.checked=false;showBand();el('coverage').textContent='Loading layer…'}
+follow.onchange=()=>{el('coverage').textContent='Updating layer…'}
 let lastAck=""
 async function poll(){
  try{
- const d=await (await fetch('/state')).json()
+ const query=()=>follow.checked?'':'?height='+slider.value
+ const requested=query()
+ const d=await (await fetch('/state'+requested,{cache:'no-store'})).json()
+ if(requested!==query()){setTimeout(poll,0);return}
+ const inspecting=!!d.voxel && !follow.checked
+ el('layers').hidden=d.localization?.source!=='Isaac RTX depth'
+ if(d.voxel){
+   slider.value=d.voxel.z_m
+   showBand()
+   const count=d.voxel.free.length+d.voxel.occupied.length
+   el('coverage').textContent=(count?count+' observed cells':'No depth data at this height')+
+     (inspecting?' · Viewing only. Flight altitude is unchanged.':' · Following drone altitude')
+ }
  el('mode').textContent=d.mode;el('ack').textContent=d.message;el('ai').hidden=!d.model
  if(lastAck!==d.message && el('audio').checked && window.speechSynthesis){
  speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(d.message))}
@@ -63,7 +94,7 @@ async function poll(){
  const m=d.mapping
  el('mapping').textContent=m.reason+'  /  '+m.replans+' plans  /  '+(m.stamp===null?'waiting':m.stamp.toFixed(1)+' s scan')
  ctx.fillStyle='#07151c';ctx.fillRect(0,0,680,480)
- for(const [cells,color] of [[m.free,'#194347'],[m.blocked,'#713c38'],[m.hits,'#ff7e70'],[m.street,'#efb14d']]){
+ for(const [cells,color] of inspecting ? [] : [[m.free,'#194347'],[m.blocked,'#713c38'],[m.hits,'#ff7e70'],[m.street,'#efb14d']]){
    ctx.fillStyle=color
    for(const [i,j] of cells)ctx.fillRect(55+i*10,445-j*10,9,9)
  }
@@ -74,12 +105,12 @@ async function poll(){
    ctx.fillStyle='#ff715e';for(const [i,j] of d.voxel.occupied)ctx.fillRect(340+i*scale,270-(j+1)*scale,scale-1,scale-1)
  }
  ctx.lineWidth=3;ctx.strokeStyle='#71eacd';ctx.beginPath();ctx.moveTo(...point(d.position))
- for(const xy of m.path)ctx.lineTo(...point(xy))
+ for(const xy of inspecting ? [] : m.path)ctx.lineTo(...point(xy))
  ctx.stroke()
  ctx.fillStyle='#93aeba';ctx.font='15px system-ui';ctx.fillText('N ↑',12,25)
  ctx.font='18px system-ui';ctx.fillStyle='#ffce86'
  d.route.forEach((p,i)=>{let [x,y]=point(p);ctx.fillText(i||'Home',x+8,y-6)})
- if(d.target.length){ctx.beginPath();ctx.arc(...point(d.target[0]),11,0,7);ctx.stroke()}
+ if(!inspecting && d.target.length){ctx.beginPath();ctx.arc(...point(d.target[0]),11,0,7);ctx.stroke()}
  ctx.beginPath();ctx.arc(...point(d.position),7,0,7);ctx.fillStyle='#71eacd';ctx.fill()
  }catch{el('mode').textContent='Session offline'}
  setTimeout(poll,300)

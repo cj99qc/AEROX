@@ -333,3 +333,11 @@ The low-level controller, touchdown checks, rendering and telemetry still
 use simulator state. The estimated XY drives the pilot map and waypoint
 errors. Inspect localization_trace and final_xy_error_m in result.json
 for tracking and drift relative to simulator truth.
+
+### Inspect depth by height
+
+In Isaac --slam mode, move Map height to select a 0.5 m layer between
+ground level and 12 m. Manual inspection hides the planar route and
+obstacle overlays. Empty layers are unknown. Follow drone restores the
+current altitude view. Each browser has its own selection. The slider
+does not send flight commands. CPU rays do not supply 3D depth.

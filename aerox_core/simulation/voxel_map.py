@@ -58,3 +58,13 @@ class LocalVoxelMap:
                 "occupied":[k[:2] for k in self.occupied if k[2]==layer],
                 "z_m":layer*self.resolution,"resolution_m":self.resolution,
                 "frames":self.frames,"truncated":self.truncated}
+
+    def layers(self):
+        """Build a detached height index for concurrent pilot panel readers."""
+        layers = {}
+        for name, cells in (("free", self.free), ("occupied", self.occupied)):
+            for x, y, z in cells:
+                if z not in layers:
+                    layers[z] = {"free": [], "occupied": []}
+                layers[z][name].append((x, y))
+        return layers
